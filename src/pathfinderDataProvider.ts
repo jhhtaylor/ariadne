@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import * as os from 'os';
 import { CodePath, PathStep } from './models/CodePath';
-import { PathData, STEP_KIND_STYLES, StepData, StepKind, findAnchoredLine, parsePathFile, resolveStepFile, toPortablePath } from './pathFile';
+import { PathData, STEP_KIND_STYLES, StepData, StepKind, anchorLine, parsePathFile, resolveStepFile, toPortablePath } from './pathFile';
 import { RepoInfo, createRepoResolver } from './copyOperations';
 
 const PATH_FILE_GLOB = '**/*{ariadne,pathfinder}*.json';
@@ -18,6 +18,8 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
     private codePaths: CodePath[] = [];
     private workspaceState: vscode.Memento;
     private currentStep: PathStep | undefined;
+    // Files this extension just wrote (exports), so the path file watcher doesn't offer them back.
+    private ownWrites = new Map<string, number>();
 
     // Drag and drop support
     dropMimeTypes = ['application/vnd.code.tree.pathfinder'];
@@ -38,7 +40,11 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
             const kind = element.kind && STEP_KIND_STYLES[element.kind];
             element.iconPath = isCurrent
                 ? new vscode.ThemeIcon('debug-stackframe', new vscode.ThemeColor('charts.yellow'))
-                : new vscode.ThemeIcon(kind?.icon ?? 'circle-outline', kind?.color ? new vscode.ThemeColor(kind.color) : undefined);
+                : element.lost
+                    ? new vscode.ThemeIcon('warning', new vscode.ThemeColor('list.warningForeground'))
+                    : new vscode.ThemeIcon(kind?.icon ?? 'circle-outline', kind?.color ? new vscode.ThemeColor(kind.color) : undefined);
+            element.description = [element.location, element.lost ? 'line not found' : undefined, element.comment ? 'commented' : undefined]
+                .filter(Boolean).join(' · ');
             const showCheckboxes = vscode.workspace.getConfiguration('ariadne').get<boolean>('showReviewCheckboxes', true);
             element.checkboxState = showCheckboxes
                 ? (element.reviewed ? vscode.TreeItemCheckboxState.Checked : vscode.TreeItemCheckboxState.Unchecked)
@@ -108,6 +114,12 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
         this.refresh();
     }
 
+    setStepComment(step: PathStep, comment: string | undefined) {
+        step.comment = comment || undefined;
+        this.saveCodePaths();
+        this.refresh();
+    }
+
     setStepKind(step: PathStep, kind: StepKind | undefined) {
         step.kind = kind;
         this.saveCodePaths();
@@ -123,10 +135,12 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
         }
     }
 
-    moveStepLine(step: PathStep, lineNumber: number) {
+    // Follows a step to where its code now lives, or flags it when the code is gone.
+    anchorStep(step: PathStep, lineNumber: number, found: boolean) {
         const codePath = step.pathId ? this.getCodePath(step.pathId) : undefined;
-        if (codePath && step.lineNumber !== lineNumber) {
+        if (codePath && (step.lineNumber !== lineNumber || !!step.lost !== !found)) {
             codePath.setStepLine(step, lineNumber);
+            step.lost = !found || undefined;
             this.saveCodePaths();
             this.refresh();
         }
@@ -220,6 +234,8 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
                     detail: step.detail,
                     // Review progress is personal, so it stays out of shared files.
                     reviewed: portable ? undefined : step.reviewed,
+                    comment: portable ? undefined : step.comment,
+                    lost: portable ? undefined : step.lost,
                 };
             })
         };
@@ -248,6 +264,8 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
                 step.kind = stepData.kind;
                 step.detail = stepData.detail;
                 step.reviewed = stepData.reviewed || undefined;
+                step.comment = stepData.comment;
+                step.lost = stepData.lost || undefined;
             }
         }
         restored.updateDescription();
@@ -381,6 +399,7 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
         };
         const content = JSON.stringify(this.codePaths.map(p => this.serializePath(p, portable)), null, 2);
 
+        this.noteOwnWrite(uri);
         await vscode.workspace.fs.writeFile(uri, Buffer.from(content, 'utf8'));
         vscode.window.showInformationMessage('Code Paths exported successfully.');
     }
@@ -432,16 +451,22 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
         }
     }
 
-    async importFromUri(uri: vscode.Uri): Promise<void> {
-        this.workspaceState.update('pathfinder.lastImportDir', path.dirname(uri.fsPath));
+    // Returns what was imported, or undefined when the file can't be read. `quiet` skips the
+    // messages and the remembered folder, for imports the file watcher starts.
+    async importFromUri(uri: vscode.Uri, quiet = false): Promise<ImportResult | undefined> {
+        if (!quiet) {
+            this.workspaceState.update('pathfinder.lastImportDir', path.dirname(uri.fsPath));
+        }
 
         let data: PathData[];
         try {
             const content = Buffer.from(await vscode.workspace.fs.readFile(uri)).toString('utf8');
             data = parsePathFile(content);
         } catch (error) {
-            vscode.window.showErrorMessage(`Cannot import Code Paths: ${error instanceof Error ? error.message : error}`);
-            return;
+            if (!quiet) {
+                vscode.window.showErrorMessage(`Cannot import Code Paths: ${error instanceof Error ? error.message : error}`);
+            }
+            return undefined;
         }
 
         const roots = [...this.workspaceRoots(), path.dirname(uri.fsPath)];
@@ -453,16 +478,36 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
                 repoRoots.set(repo.name, repo.root);
             }
         }
-        const { added, replaced } = this.addImportedPaths(data, roots, repoRoots);
-        const total = added + replaced;
-        vscode.window.showInformationMessage(
-            `Imported ${total} Code Path${total === 1 ? '' : 's'}${replaced ? ` (${replaced} replaced)` : ''}.`
-        );
+        const result = this.addImportedPaths(data, roots, repoRoots);
+        if (!quiet) {
+            const total = result.added + result.replaced;
+            const lost = result.paths.reduce((n, p) => n + p.steps.filter(s => s.lost).length, 0);
+            vscode.window.showInformationMessage(
+                `Imported ${total} Code Path${total === 1 ? '' : 's'}${result.replaced ? ` (${result.replaced} replaced)` : ''}.`
+                + (lost ? ` ${lost} step${lost === 1 ? '' : 's'} could not find ${lost === 1 ? 'its' : 'their'} code and ${lost === 1 ? 'is' : 'are'} marked with a warning.` : '')
+            );
+        }
+        return result;
     }
 
-    addImportedPaths(data: PathData[], roots: string[], repoRoots = new Map<string, string>()): { added: number; replaced: number } {
+    // The imported path a path in a file would replace on import (same id, or same label when it has no id).
+    findImported(data: PathData): CodePath | undefined {
+        return this.codePaths.find(p => (data.id ? p.id === data.id : p.label === data.label));
+    }
+
+    noteOwnWrite(uri: vscode.Uri) {
+        this.ownWrites.set(uri.toString(), Date.now());
+    }
+
+    wroteRecently(uri: vscode.Uri): boolean {
+        const at = this.ownWrites.get(uri.toString());
+        return at !== undefined && Date.now() - at < 5000;
+    }
+
+    addImportedPaths(data: PathData[], roots: string[], repoRoots = new Map<string, string>()): ImportResult {
         let added = 0;
         let replaced = 0;
+        const paths: CodePath[] = [];
         const fileLines = new Map<string, string[] | undefined>();
         const readLines = (file: string) => {
             if (!fileLines.has(file)) {
@@ -483,29 +528,29 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
                 if (!lines) {
                     return { ...s, filePath };
                 }
-                const lineNumber = findAnchoredLine(lines, s.lineNumber, s.codeSnippet);
+                const { line: lineNumber, found } = anchorLine(lines, s.lineNumber, s.codeSnippet);
                 const codeSnippet = s.codeSnippet ?? lines[lineNumber - 1]?.trim();
-                return { ...s, filePath, lineNumber, codeSnippet };
+                return { ...s, filePath, lineNumber, codeSnippet, lost: !found || undefined };
             });
             const restored = this.restorePath({ ...pathData, steps });
 
-            const existingIndex = this.codePaths.findIndex(p =>
-                pathData.id ? p.id === pathData.id : p.label === pathData.label
-            );
-            if (existingIndex !== -1) {
-                restored.id = this.codePaths[existingIndex].id;
+            const existing = this.findImported(pathData);
+            if (existing) {
+                restored.id = existing.id;
                 restored.steps.forEach(s => { s.pathId = restored.id; s.id = `${restored.id}-step-${s.stepNumber}`; });
-                this.codePaths[existingIndex] = restored;
+                carryReviewState(existing, restored);
+                this.codePaths[this.codePaths.indexOf(existing)] = restored;
                 replaced++;
             } else {
                 this.codePaths.push(restored);
                 added++;
             }
+            paths.push(restored);
         }
 
         this.saveCodePaths();
         this.refresh();
-        return { added, replaced };
+        return { added, replaced, paths };
     }
 
     // Drag and Drop implementation
@@ -613,9 +658,33 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
     }
 }
 
+export interface ImportResult {
+    added: number;
+    replaced: number;
+    paths: CodePath[];
+}
+
+// A re-imported path keeps the reviewer's ticks and comments on every step whose code is unchanged:
+// same file and same line of code, wherever that line has moved to.
+function carryReviewState(from: CodePath, to: CodePath) {
+    const key = (s: PathStep) => `${s.resourceUri?.fsPath}\n${s.codeSnippet?.trim() ?? `line ${s.lineNumber}`}`;
+    const old = new Map(from.steps.map(s => [key(s), s]));
+    for (const step of to.steps) {
+        const match = old.get(key(step));
+        if (match) {
+            step.reviewed = match.reviewed;
+            step.comment = match.comment;
+        }
+    }
+    to.updateDescription();
+}
+
 function stepTooltip(step: PathStep): vscode.MarkdownString {
-    const md = new vscode.MarkdownString();
+    const md = new vscode.MarkdownString(undefined, true);
     md.appendMarkdown(`**Step ${step.stepNumber}** · \`${path.basename(step.resourceUri?.fsPath || '')}:${step.lineNumber}\``);
+    if (step.lost) {
+        md.appendMarkdown(`\n\n$(warning) This step's line of code can't be found any more, so it points where the code used to be.`);
+    }
     if (step.kind) {
         md.appendMarkdown(` · ${STEP_KIND_STYLES[step.kind].label}`);
     }
@@ -628,6 +697,9 @@ function stepTooltip(step: PathStep): vscode.MarkdownString {
     if (step.codeSnippet) {
         md.appendMarkdown('\n\n');
         md.appendCodeblock(step.codeSnippet);
+    }
+    if (step.comment) {
+        md.appendMarkdown(`\n\n**Your comment:** ${step.comment}`);
     }
     return md;
 }

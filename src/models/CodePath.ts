@@ -73,7 +73,8 @@ export class CodePath extends vscode.TreeItem {
 
         // Only show path if it's useful (not just "." or empty)
         const showPath = relativePath && relativePath !== '.' && relativePath !== '';
-        item.description = `Line ${lineNumber}${showPath ? ' - ' + relativePath : ''}`;
+        item.location = `Line ${lineNumber}${showPath ? ' - ' + relativePath : ''}`;
+        item.description = item.location;
 
         item.id = `${this.id}-step-${stepNumber}`;
         item.contextValue = 'step';
@@ -128,7 +129,8 @@ export class CodePath extends vscode.TreeItem {
         step.lineNumber = lineNumber;
         const relativePath = this.getRelativePath(step.resourceUri?.fsPath || '');
         const showPath = relativePath && relativePath !== '.' && relativePath !== '';
-        step.description = `Line ${lineNumber}${showPath ? ' - ' + relativePath : ''}`;
+        step.location = `Line ${lineNumber}${showPath ? ' - ' + relativePath : ''}`;
+        step.description = step.location;
     }
 
     removeStep(stepNumber: number) {
@@ -160,4 +162,7 @@ export class PathStep extends vscode.TreeItem {
     detail?: string;
     reviewed?: boolean;
     kind?: StepKind;
+    comment?: string;
+    lost?: boolean;
+    location?: string;
 }

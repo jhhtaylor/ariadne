@@ -54,3 +54,5 @@ Example:
 ```
 
 Always read the actual files to get exact line numbers and snippets before writing the file. Include only the lines a reviewer needs to follow the change, and use `"context"` steps sparingly to connect the new and changed code. For a change that has separate flows (e.g. the happy path and the error path), write one path per flow rather than one long path.
+
+When the user pastes "Review feedback on ..." from Ariadne, it lists their comments on specific steps (file, line and code) and any steps that no longer point at their code. Address each comment in the code, then rewrite the same path file with the same `id`, updating the line numbers, snippets and notes of the steps you changed and fixing any lost steps. Ariadne reloads the file and keeps the user's ticks on steps whose code is unchanged.

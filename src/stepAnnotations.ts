@@ -8,6 +8,8 @@ const MAX_ANNOTATION_LENGTH = 90;
 const HOVER_COMMANDS = [
     'ariadne.goToStep',
     'ariadne.toggleStepReviewed',
+    'ariadne.reviewAndNext',
+    'ariadne.commentOnStep',
     'ariadne.openStepChanges',
     'ariadne.showPathMap'
 ];
@@ -115,6 +117,12 @@ function buildHover(path: CodePath, step: PathStep): vscode.MarkdownString {
     if (step.detail) {
         md.appendMarkdown(`\n\n${step.detail}`);
     }
+    if (step.lost) {
+        md.appendMarkdown(`\n\n$(warning) This step's code can't be found any more, so it marks the line where the code used to be.`);
+    }
+    if (step.comment) {
+        md.appendMarkdown(`\n\n$(comment) **Your comment:** ${escape(step.comment)}`);
+    }
     if (step.stepNumber === 1 && path.summary) {
         md.appendMarkdown(`\n\n---\n\n${path.summary}`);
     }
@@ -126,8 +134,13 @@ function buildHover(path: CodePath, step: PathStep): vscode.MarkdownString {
     if (step.stepNumber! < path.steps.length) {
         links.push(commandLink('$(arrow-down) Next', 'ariadne.goToStep', [path.id, step.stepNumber! + 1]));
     }
-    links.push(commandLink(step.reviewed ? '$(circle-large-outline) Unmark reviewed' : '$(check) Mark reviewed',
-        'ariadne.toggleStepReviewed', [path.id, step.stepNumber]));
+    if (!step.reviewed && step.stepNumber! < path.steps.length) {
+        links.push(commandLink('$(check) Reviewed, next', 'ariadne.reviewAndNext', [path.id, step.stepNumber]));
+    } else {
+        links.push(commandLink(step.reviewed ? '$(circle-large-outline) Unmark reviewed' : '$(check) Mark reviewed',
+            'ariadne.toggleStepReviewed', [path.id, step.stepNumber]));
+    }
+    links.push(commandLink(step.comment ? '$(comment) Edit comment' : '$(comment) Comment', 'ariadne.commentOnStep', [path.id, step.stepNumber]));
     links.push(commandLink('$(git-compare) Changes', 'ariadne.openStepChanges', [path.id, step.stepNumber]));
     links.push(commandLink('$(type-hierarchy) Path map', 'ariadne.showPathMap', [path.id]));
     md.appendMarkdown(`\n\n---\n\n${links.join(' &nbsp; ')}`);

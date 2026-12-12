@@ -24,6 +24,9 @@ export interface StepData {
     customLabel?: string;
     detail?: string;
     reviewed?: boolean;
+    // Personal review state, kept in workspace storage and never written to shared files.
+    comment?: string;
+    lost?: boolean;
 }
 
 export interface PathData {
@@ -125,15 +128,16 @@ export function toPortablePath(filePath: string, roots: string[]): string {
 }
 
 // Returns the 1-based line where the snippet now lives, preferring the stored line,
-// then the nearest exact match, then the nearest line containing it.
-export function findAnchoredLine(lines: string[], lineNumber: number, snippet?: string): number {
+// then the nearest exact match, then the nearest line containing it. `found` is false when
+// the snippet is nowhere in the file, so the step is left on its old line number.
+export function anchorLine(lines: string[], lineNumber: number, snippet?: string): { line: number; found: boolean } {
     const target = snippet?.trim();
     if (!target) {
-        return lineNumber;
+        return { line: lineNumber, found: true };
     }
     const idx = lineNumber - 1;
     if (idx >= 0 && idx < lines.length && lines[idx].includes(target)) {
-        return lineNumber;
+        return { line: lineNumber, found: true };
     }
     const nearest = (match: (line: string) => boolean): number | undefined => {
         for (let d = 0; d < lines.length; d++) {
@@ -145,5 +149,40 @@ export function findAnchoredLine(lines: string[], lineNumber: number, snippet?: 
         }
         return undefined;
     };
-    return nearest(l => l.trim() === target) ?? nearest(l => l.includes(target)) ?? lineNumber;
+    const line = nearest(l => l.trim() === target) ?? nearest(l => l.includes(target));
+    return line === undefined ? { line: lineNumber, found: false } : { line, found: true };
+}
+
+export interface FeedbackStep {
+    stepNumber: number;
+    location: string;
+    label?: string;
+    snippet?: string;
+    comment?: string;
+    lost?: boolean;
+}
+
+// The prompt a reviewer pastes back to the agent: every comment with where it applies,
+// plus any steps that no longer point at their code. Undefined when there is nothing to send.
+export function formatFeedback(pathLabel: string, steps: FeedbackStep[]): string | undefined {
+    const commented = steps.filter(s => s.comment);
+    const lost = steps.filter(s => s.lost);
+    if (commented.length === 0 && lost.length === 0) {
+        return undefined;
+    }
+    const out = [`Review feedback on "${pathLabel}"`, ''];
+    commented.forEach((s, i) => {
+        out.push(`${i + 1}. ${s.location}, step ${s.stepNumber}${s.label ? ` (${s.label})` : ''}`);
+        if (s.snippet) {
+            out.push(`   > ${s.snippet}`);
+        }
+        out.push(...s.comment!.split(/\r?\n/).map(l => `   ${l}`), '');
+    });
+    if (lost.length > 0) {
+        out.push('These steps no longer point at their code, so the path file needs updating:');
+        lost.forEach(s => out.push(`- step ${s.stepNumber}, ${s.location}${s.label ? ` (${s.label})` : ''}`));
+        out.push('');
+    }
+    out.push(`Please address ${commented.length > 0 ? 'each comment' : 'these steps'}, then update the path file for "${pathLabel}" with the same id so I can review the changes.`);
+    return out.join('\n');
 }

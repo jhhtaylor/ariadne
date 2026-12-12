@@ -2,6 +2,20 @@
 
 All notable changes to the Ariadne extension (called Pathfinder before 0.4.0) will be documented in this file.
 
+## [0.5.0] - 2026-12-12
+
+### Added
+
+- Ariadne notices when an agent writes a path file and asks if you want to review it. An updated file that is already imported reloads in place.
+- Re-importing a path keeps your ticks and comments on every step whose line of code is unchanged. Before, a re-import cleared all your ticks.
+- Review comments on steps, and Copy Feedback for Agent, which copies every comment with its file, line and code as a prompt to paste back to the agent.
+- Mark Reviewed and Go to Next Step (`Cmd+Alt+Enter`, `Ctrl+Alt+Enter`), also in each step's hover.
+- Steps whose code has been deleted or rewritten show a warning and "line not found" in the sidebar, hover and path map, and going to one says so. Before, they quietly pointed at their old line.
+
+### Changed
+
+- Code Paths is now the first view in the sidebar, and Call Hierarchy starts collapsed.
+
 ## [0.4.1] - 2026-12-12
 
 ### Changed

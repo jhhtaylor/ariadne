@@ -6,7 +6,8 @@ import { CallNode, CallDepth } from './models/CallNode';
 import { StepAnnotations } from './stepAnnotations';
 import { PathMapPanel, copyPathAsMermaid } from './pathMap';
 import { openPathChanges, openStepChanges, opensInPreview, stepOpensAsDiff, stepView, StepView } from './stepChanges';
-import { STEP_KINDS, STEP_KIND_STYLES, StepKind, findAnchoredLine } from './pathFile';
+import { STEP_KINDS, STEP_KIND_STYLES, StepKind, anchorLine, formatFeedback } from './pathFile';
+import { watchPathFiles } from './pathFileWatcher';
 import { registerCopyCommands } from './copyOperations';
 
 let treeDataProvider: PathfinderDataProvider;
@@ -291,6 +292,14 @@ export function activate(context: vscode.ExtensionContext) {
             const step = treeDataProvider.getStep(pathId, stepNumber);
             return step && navigateToStep(step, invertPreview);
         }),
+        vscode.commands.registerCommand('ariadne.commentOnStep', (target?: PathStep | string, stepNumber?: number) =>
+            commentOnStep(target instanceof PathStep ? target
+                : target ? treeDataProvider.getStep(target, stepNumber!) : stepAtCursor() ?? treeDataProvider.getCurrentStep())),
+        vscode.commands.registerCommand('ariadne.copyFeedback', (target?: CodePath | string) =>
+            copyFeedback(target instanceof CodePath ? target
+                : treeDataProvider.getCodePath(target ?? treeDataProvider.getCurrentStep()?.pathId ?? '') ?? treeDataProvider.getCodePaths()[0])),
+        vscode.commands.registerCommand('ariadne.reviewAndNext', (pathId?: string, stepNumber?: number) =>
+            reviewAndNext(pathId ? treeDataProvider.getStep(pathId, stepNumber!) : stepAtCursor() ?? treeDataProvider.getCurrentStep())),
         vscode.commands.registerCommand('ariadne.toggleStepReviewed', (pathId: string, stepNumber: number) => {
             const step = treeDataProvider.getStep(pathId, stepNumber);
             if (step) {
@@ -328,6 +337,7 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.commands.registerCommand('ariadne.editPathSummary', editPathSummary),
         vscode.commands.registerCommand('ariadne.setStepKind', setStepKind),
         new StepAnnotations(treeDataProvider),
+        watchPathFiles(treeDataProvider),
         treeView
     );
 
@@ -600,9 +610,15 @@ async function navigateToStep(item: PathStep, invertPreview = false) {
 
     // Follow the step if code has moved since it was recorded.
     const lines = document.getText().split(/\r?\n/);
-    const anchored = findAnchoredLine(lines, item.lineNumber, item.codeSnippet);
-    treeDataProvider.moveStepLine(item, anchored);
+    const anchored = anchorLine(lines, item.lineNumber, item.codeSnippet);
+    treeDataProvider.anchorStep(item, anchored.line, anchored.found);
     treeDataProvider.setCurrentStep(item);
+    if (!anchored.found) {
+        vscode.window.showWarningMessage(
+            `Step ${item.stepNumber}'s code is no longer in ${vscode.workspace.asRelativePath(item.resourceUri, false)}, `
+            + `so it shows line ${anchored.line}, where the code used to be.`
+        );
+    }
 
     const viewColumn = stepColumn(document.uri);
     const editor = (await stepOpensAsDiff(item)
@@ -681,6 +697,68 @@ async function removeStep(item: PathStep) {
             vscode.window.showInformationMessage(`Step ${item.stepNumber} removed`);
         }
     }
+}
+
+async function commentOnStep(step: PathStep | undefined) {
+    if (!step?.pathId || step.stepNumber === undefined) {
+        vscode.window.showInformationMessage('Go to a step first, then add your comment.');
+        return;
+    }
+    const comment = await vscode.window.showInputBox({
+        prompt: `Your comment on step ${step.stepNumber}, for the agent. Leave it empty to remove the comment.`,
+        value: step.comment ?? '',
+        placeHolder: 'e.g. This should also handle an expired code'
+    });
+    if (comment === undefined) {
+        return;
+    }
+    treeDataProvider.setStepComment(step, comment.trim() || undefined);
+    if (comment.trim()) {
+        vscode.window.setStatusBarMessage('$(comment) Comment saved. Right-click the path and choose Copy Feedback for Agent when you are done.', 6000);
+    }
+}
+
+async function copyFeedback(codePath: CodePath | undefined) {
+    if (!codePath) {
+        vscode.window.showInformationMessage('Create or import a code path first.');
+        return;
+    }
+    const text = formatFeedback(codePath.label as string, codePath.steps.map(s => ({
+        stepNumber: s.stepNumber!,
+        location: `${s.resourceUri ? vscode.workspace.asRelativePath(s.resourceUri, false) : ''}:${s.lineNumber}`,
+        label: s.customLabel,
+        snippet: s.codeSnippet,
+        comment: s.comment,
+        lost: s.lost,
+    })));
+    if (!text) {
+        vscode.window.showInformationMessage('No comments on this path yet. Right-click a step, or use the Comment link in its hover, to add one.');
+        return;
+    }
+    await vscode.env.clipboard.writeText(text);
+    const comments = codePath.steps.filter(s => s.comment).length;
+    vscode.window.showInformationMessage(
+        `Copied feedback${comments ? ` with ${comments} comment${comments === 1 ? '' : 's'}` : ''}. Paste it into your agent's chat.`
+    );
+}
+
+// Ticks the step you are on and moves to the next one, for a quick pass through a path.
+async function reviewAndNext(step: PathStep | undefined) {
+    const codePath = step?.pathId ? treeDataProvider.getCodePath(step.pathId) : undefined;
+    if (!step || !codePath) {
+        vscode.window.showInformationMessage('Not currently at a step in any code path');
+        return;
+    }
+    treeDataProvider.setStepReviewed(step, true);
+    const next = treeDataProvider.getNextStep(step);
+    if (next) {
+        await navigateToStep(next);
+        return;
+    }
+    const left = codePath.steps.filter(s => !s.reviewed);
+    vscode.window.showInformationMessage(left.length === 0
+        ? `All ${codePath.steps.length} steps of "${codePath.label}" reviewed.`
+        : `That was the last step. Still to review: ${left.map(s => s.stepNumber).join(', ')}.`);
 }
 
 async function nextStep() {

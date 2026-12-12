@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { findAnchoredLine, parsePathFile, resolveStepFile, toPortablePath } from '../pathFile';
+import { anchorLine, formatFeedback, parsePathFile, resolveStepFile, toPortablePath } from '../pathFile';
 import { PathfinderDataProvider } from '../pathfinderDataProvider';
 import { CodePath } from '../models/CodePath';
 import { toMermaid } from '../pathMap';
@@ -72,21 +72,21 @@ suite('Line re-anchoring', () => {
     const lines = ['import x;', '', 'function a() {', '  return token.refresh();', '}', '  return token.refresh();'];
 
     test('keeps the stored line when the snippet still matches', () => {
-        assert.strictEqual(findAnchoredLine(lines, 4, 'return token.refresh();'), 4);
+        assert.deepStrictEqual(anchorLine(lines, 4, 'return token.refresh();'), { line: 4, found: true });
     });
 
     test('moves to the nearest exact match when code shifted', () => {
-        assert.strictEqual(findAnchoredLine(lines, 2, 'return token.refresh();'), 4);
-        assert.strictEqual(findAnchoredLine(lines, 7, 'return token.refresh();'), 6);
+        assert.strictEqual(anchorLine(lines, 2, 'return token.refresh();').line, 4);
+        assert.strictEqual(anchorLine(lines, 7, 'return token.refresh();').line, 6);
     });
 
     test('falls back to a line containing the snippet', () => {
-        assert.strictEqual(findAnchoredLine(lines, 1, 'a()'), 3);
+        assert.strictEqual(anchorLine(lines, 1, 'a()').line, 3);
     });
 
-    test('leaves the line alone without a snippet or a match', () => {
-        assert.strictEqual(findAnchoredLine(lines, 2, undefined), 2);
-        assert.strictEqual(findAnchoredLine(lines, 2, 'nowhere'), 2);
+    test('leaves the line alone without a snippet, and flags a snippet that is gone', () => {
+        assert.deepStrictEqual(anchorLine(lines, 2, undefined), { line: 2, found: true });
+        assert.deepStrictEqual(anchorLine(lines, 2, 'nowhere'), { line: 2, found: false });
     });
 });
 
@@ -94,8 +94,8 @@ suite('Importing paths', () => {
     test('re-importing replaces a path by id instead of duplicating it', () => {
         const provider = new PathfinderDataProvider(new MemoryMemento());
         const data = parsePathFile(JSON.stringify([{ label: 'A', id: 'p1', steps: [{ filePath: '/x/a.ts', lineNumber: 1 }] }]));
-        assert.deepStrictEqual(provider.addImportedPaths(data, []), { added: 1, replaced: 0 });
-        assert.deepStrictEqual(provider.addImportedPaths(data, []), { added: 0, replaced: 1 });
+        assert.deepStrictEqual(counts(provider.addImportedPaths(data, [])), { added: 1, replaced: 0 });
+        assert.deepStrictEqual(counts(provider.addImportedPaths(data, [])), { added: 0, replaced: 1 });
         assert.strictEqual(provider.getCodePaths().length, 1);
     });
 
@@ -120,7 +120,50 @@ suite('Importing paths', () => {
         assert.strictEqual(reloaded.steps[0].reviewed, true);
         assert.match(String(reloaded.description), /1\/1 reviewed/);
     });
+
+    test('re-importing keeps ticks and comments on steps whose code is unchanged', () => {
+        const provider = new PathfinderDataProvider(new MemoryMemento());
+        const v1 = { label: 'A', id: 'p', steps: [
+            { filePath: '/x/a.ts', lineNumber: 1, codeSnippet: 'keep()' },
+            { filePath: '/x/b.ts', lineNumber: 5, codeSnippet: 'rewrite()' },
+        ] };
+        provider.addImportedPaths(parsePathFile(JSON.stringify(v1)), []);
+        const [a, b] = provider.getCodePaths()[0].steps;
+        provider.setStepReviewed(a, true);
+        provider.setStepComment(a, 'fine');
+        provider.setStepReviewed(b, true);
+
+        // The agent moved the first step's line and rewrote the second.
+        const v2 = { ...v1, steps: [{ ...v1.steps[0], lineNumber: 3 }, { ...v1.steps[1], codeSnippet: 'rewritten()' }] };
+        provider.addImportedPaths(parsePathFile(JSON.stringify(v2)), []);
+        const [a2, b2] = provider.getCodePaths()[0].steps;
+        assert.strictEqual(a2.reviewed, true);
+        assert.strictEqual(a2.comment, 'fine');
+        assert.strictEqual(b2.reviewed, undefined);
+    });
+
+    test('a step whose code is gone is flagged, and the flag and comments survive a reload', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ariadne-lost-'));
+        fs.writeFileSync(path.join(dir, 'a.ts'), 'one()\ntwo()\n');
+        const memento = new MemoryMemento();
+        const provider = new PathfinderDataProvider(memento);
+        provider.addImportedPaths(parsePathFile(JSON.stringify({ label: 'A', steps: [
+            { filePath: 'a.ts', lineNumber: 2, codeSnippet: 'two()' },
+            { filePath: 'a.ts', lineNumber: 1, codeSnippet: 'deleted()' },
+        ] })), [dir]);
+        const [kept, lost] = provider.getCodePaths()[0].steps;
+        assert.strictEqual(kept.lost, undefined);
+        assert.strictEqual(lost.lost, true);
+        provider.setStepComment(kept, 'ok');
+
+        const reloaded = new PathfinderDataProvider(memento).getCodePaths()[0].steps;
+        assert.strictEqual(reloaded[1].lost, true);
+        assert.strictEqual(reloaded[0].comment, 'ok');
+        fs.rmSync(dir, { recursive: true, force: true });
+    });
 });
+
+const counts = (r: { added: number; replaced: number }) => ({ added: r.added, replaced: r.replaced });
 
 suite('Mermaid export', () => {
     test('groups steps by file and styles edges by relationship', () => {
@@ -204,5 +247,31 @@ suite('Repos and kinds', () => {
         assert.match(text, /s2\["2\. b"\]/);
         assert.match(text, /classDef new stroke:#2da44e/);
         assert.doesNotMatch(text, /classDef context/);
+    });
+});
+
+suite('Feedback for the agent', () => {
+    test('lists each comment with where it applies, then the lost steps', () => {
+        const text = formatFeedback('PROJ-1 Refresh', [
+            { stepNumber: 1, location: 'src/a.ts:4', label: 'Catch the 401', snippet: 'if (res.status === 401) {', comment: 'Also retry on 403?' },
+            { stepNumber: 2, location: 'src/b.ts:9' },
+            { stepNumber: 3, location: 'src/c.ts:2', label: 'Old helper', lost: true },
+        ]);
+        assert.strictEqual(text, [
+            'Review feedback on "PROJ-1 Refresh"',
+            '',
+            '1. src/a.ts:4, step 1 (Catch the 401)',
+            '   > if (res.status === 401) {',
+            '   Also retry on 403?',
+            '',
+            'These steps no longer point at their code, so the path file needs updating:',
+            '- step 3, src/c.ts:2 (Old helper)',
+            '',
+            'Please address each comment, then update the path file for "PROJ-1 Refresh" with the same id so I can review the changes.',
+        ].join('\n'));
+    });
+
+    test('has nothing to send without comments or lost steps', () => {
+        assert.strictEqual(formatFeedback('P', [{ stepNumber: 1, location: 'a.ts:1' }]), undefined);
     });
 });

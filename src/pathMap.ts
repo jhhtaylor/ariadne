@@ -326,6 +326,8 @@ export class PathMapPanel implements vscode.Disposable {
                 edge: infos[i]?.edge ?? (i < codePath.steps.length - 1 ? 'next' : undefined),
                 reviewed: !!step.reviewed,
                 kind: step.kind ?? '',
+                lost: !!step.lost,
+                comment: step.comment ?? '',
                 current: step === current
             }))
         };
@@ -373,6 +375,8 @@ function shellHtml(): string {
   .sym { font-family: var(--vscode-editor-font-family); font-weight: 600; overflow-wrap: anywhere; }
   .line { color: var(--vscode-descriptionForeground); font-weight: normal; }
   .note { margin-top: 2px; }
+  .comment { margin-top: 6px; padding: 4px 8px; border-left: 2px solid var(--vscode-editorInfo-foreground); background: var(--vscode-textBlockQuote-background); }
+  .kind.lost { color: var(--vscode-list-warningForeground); border-color: var(--vscode-list-warningForeground); }
   .detail { margin-top: 4px; color: var(--vscode-descriptionForeground); white-space: pre-wrap; font-size: .92em; }
   .edge { margin-left: 20px; padding: 4px 0 4px 14px; border-left: 2px solid var(--vscode-descriptionForeground); color: var(--vscode-descriptionForeground); font-size: .85em; }
   .edge.next, .edge.returns { border-left-style: dashed; }
@@ -425,9 +429,11 @@ function shellHtml(): string {
       html += '<div class="node' + (s.current ? ' current' : '') + (s.reviewed ? ' reviewed' : '') + '" data-step="' + s.stepNumber + '">'
         + '<div class="num">' + (s.reviewed ? '✓' : s.stepNumber) + '</div><div class="body">'
         + '<div class="sym">' + esc(s.symbol || 'Step ' + s.stepNumber) + ' <span class="line">:' + s.line + '</span>'
-        + (s.kind ? '<span class="kind kind-' + esc(s.kind) + '">' + esc(s.kind) + '</span>' : '') + '</div>'
+        + (s.kind ? '<span class="kind kind-' + esc(s.kind) + '">' + esc(s.kind) + '</span>' : '')
+        + (s.lost ? '<span class="kind lost">line not found</span>' : '') + '</div>'
         + (s.note ? '<div class="note">' + esc(s.note) + '</div>' : '')
         + (s.detail ? '<div class="detail">' + esc(s.detail) + '</div>' : '')
+        + (s.comment ? '<div class="comment"><b>Your comment:</b> ' + esc(s.comment) + '</div>' : '')
         + '</div></div>';
       if (s.edge && i < total - 1) {
         html += '<div class="edge ' + s.edge + '">' + esc(edgeText(s.edge, m.steps[i + 1])) + '</div>';

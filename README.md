@@ -16,7 +16,8 @@ Ariadne was called Pathfinder until version 0.4.0.
 
 1. **Teach your agent the format.** Add the [Ariadne agent skill](agent-skills/ariadne-path/SKILL.md) to your repo, or paste the short instruction below into `CLAUDE.md` or `AGENTS.md`.
 2. **Let it work.** When the agent finishes a feature or ticket, it writes `<ticket>.ariadne.json` in the repo root, listing the lines that matter in the order they run, with a note on each.
-3. **Walk the path.** Click the import icon in the Ariadne sidebar, pick the file, and step through it with `Cmd+Alt+Down` (`Ctrl+Alt+Down` on Windows and Linux).
+3. **Walk the path.** Ariadne notices the new file and asks if you want to review it. Step through with `Cmd+Alt+Down` (`Ctrl+Alt+Down` on Windows and Linux), or tick each step and move on with `Cmd+Alt+Enter` (`Ctrl+Alt+Enter`).
+4. **Send feedback.** Comment on any step, then **Copy Feedback for Agent** and paste it into the agent's chat. When the agent updates the file, Ariadne reloads it and keeps your ticks on the steps that didn't change.
 
 ## Why a path instead of a diff
 
@@ -77,7 +78,10 @@ The first minute is the trailer, followed by a tour of every feature.
 - **Open All Changes**: every file a path changed in one scrolling diff, in the order the path visits them
 - **Inline notes**: each step's number and note appear at the end of its line, with a hover for details and next and previous links
 - **Path map**: a side panel that follows you through the path, showing which function each step sits in and whether it calls, or returns to, the next one
-- **Review tracking**: tick off steps as you review them and see progress in the sidebar, the path map and the status bar
+- **Picks up your agent's files**: a new path file asks to be reviewed, and an updated one reloads in place, keeping your ticks and comments
+- **Review tracking**: tick off steps as you review them, or tick and move on in one keystroke, and see progress in the sidebar, the path map and the status bar
+- **Feedback for your agent**: comment on steps, then copy every comment, with the file, line and code it refers to, as a prompt for the agent
+- **Lost steps flagged**: a step whose code has been deleted or rewritten shows a warning instead of silently pointing at the wrong line
 - **Step kinds**: mark steps as new, changed, context or test code, each with its own icon and colour
 - **Shareable files**: exported files use workspace-relative paths and can span several repositories, so they work on a teammate's machine
 - **Copy as Mermaid**: paste a path into a PR description or doc as a diagram
@@ -88,7 +92,7 @@ The first minute is the trailer, followed by a tour of every feature.
 
 ### Call Hierarchy View
 
-The Call Hierarchy panel appears at the top of the Ariadne sidebar and automatically refreshes when you switch files. It shows every method in the active file along with the workspace methods each one calls, up to 3 levels deep by default.
+The Call Hierarchy panel sits under Code Paths in the Ariadne sidebar and refreshes automatically when you switch files. It shows every method in the active file along with the workspace methods each one calls, up to 3 levels deep by default.
 
 - Click any node to navigate to that method
 - Use the depth toggle buttons in the panel toolbar to switch between 3 levels and all levels
@@ -148,13 +152,21 @@ Click the map icon next to a code path to open the **Path Map**. It lists the st
 
 Right-click a step and choose **Set Kind...** to mark it as **New** (code added for this change), **Changed** (existing code modified), **Context** (unchanged code that explains the flow) or **Test**. Kinds show as coloured icons in the sidebar, as tags in the path map, inline notes and hover, and as coloured outlines in Mermaid diagrams.
 
-Tick the checkbox on a step once you have reviewed it. When a step's file has changed, clicking the step opens a diff against the merge base with your main branch (or `ariadne.diffBase` if set), with the step's line selected. New files, unchanged files and context steps open in the plain editor. The toolbar button in the Code Paths view switches between this, always opening a diff, and always opening the editor. Diffs open in a preview tab, so stepping through a path reuses one tab instead of piling them up, while files you open stay open. The `ariadne.previewTabs` setting changes this, and Cmd+click (Ctrl+click on Windows and Linux) on a step in the path map does the opposite for that click. Right-click a step and choose **Open Changes** for its diff at any time, or right-click a code path and choose **Open All Changes** to scroll through every file it changed in one diff, in the order the path visits them.
+Tick the checkbox on a step once you have reviewed it, or press `Cmd+Alt+Enter` (`Ctrl+Alt+Enter` on Windows and Linux) to tick the step you are on and go to the next one. The hover has the same **Reviewed, next** link.
+
+To leave feedback, right-click a step and choose **Add Review Comment...**, or use the **Comment** link in its hover. Commented steps say so in the sidebar, the hover and the path map. When you are done, right-click the path and choose **Copy Feedback for Agent**. It copies a prompt listing each comment with its file, line and code, plus any steps that no longer point at their code, ready to paste into the agent's chat. Comments and ticks stay on your machine and are never written to exported files.
+
+If a step's code has been deleted or rewritten, so its `codeSnippet` is nowhere in the file, the step shows a warning icon and "line not found", and going to it tells you it is showing the line where the code used to be.
+
+When a step's file has changed, clicking the step opens a diff against the merge base with your main branch (or `ariadne.diffBase` if set), with the step's line selected. New files, unchanged files and context steps open in the plain editor. The toolbar button in the Code Paths view switches between this, always opening a diff, and always opening the editor. Diffs open in a preview tab, so stepping through a path reuses one tab instead of piling them up, while files you open stay open. The `ariadne.previewTabs` setting changes this, and Cmd+click (Ctrl+click on Windows and Linux) on a step in the path map does the opposite for that click. Right-click a step and choose **Open Changes** for its diff at any time, or right-click a code path and choose **Open All Changes** to scroll through every file it changed in one diff, in the order the path visits them.
 
 ### Importing and Exporting
 
 Click the import icon at the top of the Code Paths view. Ariadne lists every `*ariadne*.json` file in the workspace (and older `*pathfinder*.json` files), newest first, so most imports never open a file dialog. Choose **Browse...** to pick a file elsewhere; the dialog opens in the folder of the file you are editing. You can also right-click any `.json` file in the Explorer and choose **Import into Ariadne**.
 
-Re-importing a file replaces paths with the same `id` (or the same label when there is no `id`), so you can import an updated file without getting duplicates. If code has moved since the file was written, each step follows its `codeSnippet` to the line where it now lives.
+Ariadne also watches the workspace for path files. When an agent writes a new one, a notification offers to review it, which imports it, opens its path map and goes to the first step. When an agent updates a file you have already imported, it reloads in place. Turn this off with `ariadne.watchPathFiles`.
+
+Re-importing a file replaces paths with the same `id` (or the same label when there is no `id`), so you can import an updated file without getting duplicates. Ticks and comments carry over to every step whose line of code is unchanged. If code has moved since the file was written, each step follows its `codeSnippet` to the line where it now lives.
 
 Export is under the `...` menu. Each step is saved relative to its Git repository, along with the repository's name (taken from its `origin` remote), so a file you share works on someone else's machine. A path can span several repositories: open them together in a multi-root workspace, and on import each step is matched to the workspace folder of the repo it names. Older files with absolute paths are matched to the current workspace when imported.
 
@@ -173,6 +185,9 @@ The Agents window only runs a short list of extensions by default. To turn Ariad
 - `Ariadne: Go to Previous Step` - Navigate to the previous step
 - `Ariadne: Show Path Map` - Open the path map for the current code path
 - `Ariadne: Open All Changes` - Diff every file the current code path changed
+- `Ariadne: Mark Reviewed and Go to Next Step` - Tick the current step and move on (`Cmd+Alt+Enter` / `Ctrl+Alt+Enter`)
+- `Ariadne: Add Review Comment...` - Comment on the current step
+- `Ariadne: Copy Feedback for Agent` - Copy every comment on the current path as a prompt for your agent
 - `Ariadne: Copy as Mermaid Diagram` - Copy a code path as a Mermaid flowchart
 - `Ariadne: Create New Code Path` - Create a new code path
 - `Ariadne: Add to Code Path...` - Add current line to a code path
@@ -183,6 +198,7 @@ The Agents window only runs a short list of extensions by default. To turn Ariad
 Code paths are saved per workspace.
 
 - `ariadne.stepView`: how a step opens: `auto` (a diff when its file changed, default), `diff` or `editor`
+- `ariadne.watchPathFiles`: offer new path files for review and reload updated ones (default `true`)
 - `ariadne.previewTabs`: which steps open in a preview tab that the next step reuses: `diffs` (default), `all` or `none`. Cmd+click (Ctrl+click) a step in the path map to do the opposite
 - `ariadne.diffBase`: Git ref for diffs; empty uses the merge base with `origin/main`, `origin/master`, `main` or `master`
 - `ariadne.showInlineNotes`: show step notes at the end of their lines (default `true`)
