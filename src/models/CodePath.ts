@@ -81,7 +81,7 @@ export class CodePath extends vscode.TreeItem {
 
         // Command to navigate to the location when clicked
         item.command = {
-            command: 'pathfinder.navigateToStep',
+            command: 'ariadne.navigateToStep',
             title: 'Navigate to Step',
             arguments: [item]
         };

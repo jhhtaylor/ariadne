@@ -124,19 +124,19 @@ const STEP_COPIERS: Record<string, { label: string; get: (step: PathStep) => str
 
 async function copy(text: string, what: string): Promise<void> {
     await vscode.env.clipboard.writeText(text);
-    vscode.window.setStatusBarMessage(`Pathfinder: copied ${what}`, 3000);
+    vscode.window.setStatusBarMessage(`Ariadne: copied ${what}`, 3000);
 }
 
 export function registerCopyCommands(context: vscode.ExtensionContext): void {
     for (const [command, copier] of Object.entries(STEP_COPIERS)) {
         context.subscriptions.push(
-            vscode.commands.registerCommand(`pathfinder.${command}`, async (step?: PathStep) => {
+            vscode.commands.registerCommand(`ariadne.${command}`, async (step?: PathStep) => {
                 if (!(step instanceof PathStep)) {
                     return;
                 }
                 const text = await copier.get(step);
                 if (!text) {
-                    vscode.window.showWarningMessage(`Pathfinder: could not determine ${copier.label}.`);
+                    vscode.window.showWarningMessage(`Ariadne: could not determine ${copier.label}.`);
                     return;
                 }
                 await copy(text, text.includes('\n') ? copier.label : `${copier.label}: ${text}`);
@@ -145,14 +145,14 @@ export function registerCopyCommands(context: vscode.ExtensionContext): void {
     }
 
     context.subscriptions.push(
-        vscode.commands.registerCommand('pathfinder.copyPathStepsWithCode', async (codePath?: CodePath) => {
+        vscode.commands.registerCommand('ariadne.copyPathStepsWithCode', async (codePath?: CodePath) => {
             if (!(codePath instanceof CodePath) || codePath.steps.length === 0) {
                 return;
             }
             const blocks = (await Promise.all(codePath.steps.map(stepWithCode))).filter(Boolean);
             await copy(blocks.join('\n\n'), `${blocks.length} step${blocks.length === 1 ? '' : 's'} with code`);
         }),
-        vscode.commands.registerCommand('pathfinder.copyPathFilePaths', async (codePath?: CodePath) => {
+        vscode.commands.registerCommand('ariadne.copyPathFilePaths', async (codePath?: CodePath) => {
             if (!(codePath instanceof CodePath)) {
                 return;
             }

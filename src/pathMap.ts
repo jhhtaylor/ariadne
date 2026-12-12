@@ -224,7 +224,7 @@ export function toMermaid(codePath: CodePath, infos: StepInfo[], fileOf: (step: 
 
 export async function copyPathAsMermaid(codePath: CodePath) {
     const infos = await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Window, title: 'Pathfinder: analysing code path' },
+        { location: vscode.ProgressLocation.Window, title: 'Ariadne: analysing code path' },
         async () => (await withTimeout(analyzePath(codePath), COPY_TIMEOUT_MS)) ?? getCachedAnalysis(codePath) ?? []
     );
     await vscode.env.clipboard.writeText(toMermaid(codePath, infos));
@@ -277,11 +277,11 @@ export class PathMapPanel implements vscode.Disposable {
         );
     }
 
-    private async onMessage(msg: { type: string; stepNumber?: number }) {
+    private async onMessage(msg: { type: string; stepNumber?: number; invertPreview?: boolean }) {
         if (msg.type === 'ready') {
             await this.render();
         } else if (msg.type === 'open' && msg.stepNumber !== undefined) {
-            await vscode.commands.executeCommand('pathfinder.goToStep', this.pathId, msg.stepNumber);
+            await vscode.commands.executeCommand('ariadne.goToStep', this.pathId, msg.stepNumber, msg.invertPreview);
         } else if (msg.type === 'mermaid') {
             const codePath = this.provider.getCodePath(this.pathId);
             if (codePath) {
@@ -399,7 +399,7 @@ function shellHtml(): string {
     if (e.button !== 0) return;
     if (e.target.closest('#mermaid')) { vscode.postMessage({ type: 'mermaid' }); return; }
     const node = e.target.closest('.node');
-    if (node) vscode.postMessage({ type: 'open', stepNumber: Number(node.dataset.step) });
+    if (node) vscode.postMessage({ type: 'open', stepNumber: Number(node.dataset.step), invertPreview: e.metaKey || e.ctrlKey });
   });
   let lastModel = '';
   window.addEventListener('message', ({ data }) => {

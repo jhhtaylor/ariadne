@@ -1,6 +1,21 @@
 # Changelog
 
-All notable changes to the Pathfinder extension will be documented in this file.
+All notable changes to the Ariadne extension (called Pathfinder before 0.4.0) will be documented in this file.
+
+## [0.4.0] - 2026-12-12
+
+### Changed
+
+- Pathfinder is now Ariadne. Commands, the sidebar and settings use the new name, so settings moved from `pathfinder.*` to `ariadne.*`. Saved code paths carry over, and `*.pathfinder.json` files still import alongside the new `*.ariadne.json`.
+- The extension page leads with reviewing code written by AI agents, and explains how to set it up for the VS Code Agents window.
+- New icon, and a website at https://jhhtaylor.github.io/ariadne with install commands, docs and this changelog.
+
+### Added
+
+- An agent skill in `agent-skills/ariadne-path` that teaches Claude Code, Copilot and other agents to write path files.
+- Steps can open as a diff against the base branch. The new `ariadne.stepView` setting picks `auto` (the default), `diff` or `editor`, and the toolbar button in the Code Paths view switches between them. In `auto`, a step opens as a diff when its file has changed, and in the plain editor for new files, unchanged files and context steps.
+- Diffs open in a preview tab that the next step reuses, and files open in a tab that stays. The new `ariadne.previewTabs` setting picks `diffs` (the default), `all` or `none`, and Cmd+click (Ctrl+click) on a step in the path map does the opposite.
+- Open All Changes on a code path shows every file it changed in one scrolling diff, in the order the path visits them.
 
 ## [0.3.4] - 2026-11-18
 

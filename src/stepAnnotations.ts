@@ -6,10 +6,10 @@ import { STEP_KIND_STYLES } from './pathFile';
 const MAX_ANNOTATION_LENGTH = 90;
 
 const HOVER_COMMANDS = [
-    'pathfinder.goToStep',
-    'pathfinder.toggleStepReviewed',
-    'pathfinder.openStepChanges',
-    'pathfinder.showPathMap'
+    'ariadne.goToStep',
+    'ariadne.toggleStepReviewed',
+    'ariadne.openStepChanges',
+    'ariadne.showPathMap'
 ];
 
 export class StepAnnotations implements vscode.Disposable {
@@ -39,7 +39,7 @@ export class StepAnnotations implements vscode.Disposable {
             provider.onDidChangeTreeData(() => this.update()),
             vscode.window.onDidChangeVisibleTextEditors(() => this.update()),
             vscode.workspace.onDidChangeConfiguration(e => {
-                if (e.affectsConfiguration('pathfinder.showInlineNotes')) {
+                if (e.affectsConfiguration('ariadne.showInlineNotes')) {
                     this.update();
                 }
             })
@@ -48,7 +48,7 @@ export class StepAnnotations implements vscode.Disposable {
     }
 
     update() {
-        const enabled = vscode.workspace.getConfiguration('pathfinder').get<boolean>('showInlineNotes', true);
+        const enabled = vscode.workspace.getConfiguration('ariadne').get<boolean>('showInlineNotes', true);
         const current = this.provider.getCurrentStep();
 
         for (const editor of vscode.window.visibleTextEditors) {
@@ -121,15 +121,15 @@ function buildHover(path: CodePath, step: PathStep): vscode.MarkdownString {
 
     const links: string[] = [];
     if (step.stepNumber! > 1) {
-        links.push(commandLink('$(arrow-up) Previous', 'pathfinder.goToStep', [path.id, step.stepNumber! - 1]));
+        links.push(commandLink('$(arrow-up) Previous', 'ariadne.goToStep', [path.id, step.stepNumber! - 1]));
     }
     if (step.stepNumber! < path.steps.length) {
-        links.push(commandLink('$(arrow-down) Next', 'pathfinder.goToStep', [path.id, step.stepNumber! + 1]));
+        links.push(commandLink('$(arrow-down) Next', 'ariadne.goToStep', [path.id, step.stepNumber! + 1]));
     }
     links.push(commandLink(step.reviewed ? '$(circle-large-outline) Unmark reviewed' : '$(check) Mark reviewed',
-        'pathfinder.toggleStepReviewed', [path.id, step.stepNumber]));
-    links.push(commandLink('$(git-compare) Changes', 'pathfinder.openStepChanges', [path.id, step.stepNumber]));
-    links.push(commandLink('$(type-hierarchy) Path map', 'pathfinder.showPathMap', [path.id]));
+        'ariadne.toggleStepReviewed', [path.id, step.stepNumber]));
+    links.push(commandLink('$(git-compare) Changes', 'ariadne.openStepChanges', [path.id, step.stepNumber]));
+    links.push(commandLink('$(type-hierarchy) Path map', 'ariadne.showPathMap', [path.id]));
     md.appendMarkdown(`\n\n---\n\n${links.join(' &nbsp; ')}`);
     return md;
 }

@@ -6,7 +6,7 @@ import { CodePath, PathStep } from './models/CodePath';
 import { PathData, STEP_KIND_STYLES, StepData, StepKind, findAnchoredLine, parsePathFile, resolveStepFile, toPortablePath } from './pathFile';
 import { RepoInfo, createRepoResolver } from './copyOperations';
 
-const PATH_FILE_GLOB = '**/*pathfinder*.json';
+const PATH_FILE_GLOB = '**/*{ariadne,pathfinder}*.json';
 
 export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath | PathStep>, vscode.TreeDragAndDropController<CodePath | PathStep> {
     private _onDidChangeTreeData: vscode.EventEmitter<CodePath | PathStep | undefined | null | void> = new vscode.EventEmitter<CodePath | PathStep | undefined | null | void>();
@@ -39,7 +39,7 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
             element.iconPath = isCurrent
                 ? new vscode.ThemeIcon('debug-stackframe', new vscode.ThemeColor('charts.yellow'))
                 : new vscode.ThemeIcon(kind?.icon ?? 'circle-outline', kind?.color ? new vscode.ThemeColor(kind.color) : undefined);
-            const showCheckboxes = vscode.workspace.getConfiguration('pathfinder').get<boolean>('showReviewCheckboxes', true);
+            const showCheckboxes = vscode.workspace.getConfiguration('ariadne').get<boolean>('showReviewCheckboxes', true);
             element.checkboxState = showCheckboxes
                 ? (element.reviewed ? vscode.TreeItemCheckboxState.Checked : vscode.TreeItemCheckboxState.Unchecked)
                 : undefined;
@@ -311,7 +311,7 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
 
     private getConfiguredDirectory(): string | undefined {
         const configuredPath = vscode.workspace
-            .getConfiguration('pathfinder')
+            .getConfiguration('ariadne')
             .get<string>('importExportDirectory', '')
             .trim();
 
@@ -339,7 +339,7 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
 
         const uri = await vscode.window.showSaveDialog({
             defaultUri: vscode.Uri.file(
-                path.join(defaultPath, 'pathfinder-export.json')
+                path.join(defaultPath, 'ariadne-export.json')
             ),
             filters: { jsonFiles: ['json'] },
             saveLabel: 'Export Code Paths',

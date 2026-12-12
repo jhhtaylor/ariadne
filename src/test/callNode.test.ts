@@ -155,7 +155,7 @@ suite('CallNode Test Suite', () => {
 
     test('command navigates to the node itself', () => {
         const node = new CallNode(makeCallItem('fn', '/a.ts'), 1, 3, false);
-        assert.strictEqual(node.command?.command, 'pathfinder.callHierarchy.navigateToNode');
+        assert.strictEqual(node.command?.command, 'ariadne.callHierarchy.navigateToNode');
         assert.deepStrictEqual(node.command?.arguments, [node]);
     });
 });

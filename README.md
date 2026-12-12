@@ -1,46 +1,94 @@
 <p align="center">
-  <img src="media/pathfinder.png" alt="Pathfinder Logo" width="200"/>
+  <img src="media/ariadne.png" alt="Ariadne logo" width="200"/>
 </p>
 
-# Pathfinder - Code Path Tracker
+# Ariadne: Review AI Agent Code Changes
 
-Track and navigate through code logic flows by marking lines of code.
+Review what your coding agent wrote one step at a time, in the order the code runs.
 
-![Pathfinder in action](media/pathfinder-demo.gif)
+Your agent (Claude Code, GitHub Copilot agent mode, Codex, Cursor or any other) leaves a small `.ariadne.json` file next to its changes. Ariadne turns that file into a walkthrough inside VS Code. Each step jumps to the line, shows the agent's note beside it, and opens a diff against your base branch when the file changed. You tick steps off as you review them, and the path map shows how each step calls the next.
 
-## Watch the trailer
+Ariadne was called Pathfinder until version 0.4.0.
 
-[![Pathfinder trailer and feature tour on YouTube](https://img.youtube.com/vi/eUJFukILrLY/maxresdefault.jpg)](https://youtu.be/eUJFukILrLY)
+![Ariadne in action](media/ariadne-demo.gif)
+
+## How it works
+
+1. **Teach your agent the format.** Add the [Ariadne agent skill](agent-skills/ariadne-path/SKILL.md) to your repo, or paste the short instruction below into `CLAUDE.md` or `AGENTS.md`.
+2. **Let it work.** When the agent finishes a feature or ticket, it writes `<ticket>.ariadne.json` in the repo root, listing the lines that matter in the order they run, with a note on each.
+3. **Walk the path.** Click the import icon in the Ariadne sidebar, pick the file, and step through it with `Cmd+Alt+Down` (`Ctrl+Alt+Down` on Windows and Linux).
+
+## Why a path instead of a diff
+
+A diff shows every changed line, file by file in alphabetical order. A reviewer has to rebuild the flow in their head. An Ariadne path starts at the entry point and follows the code from there:
+
+- It can include unchanged lines marked as context, so you see the code that explains the change as well as the change itself.
+- The path map uses your language server's call hierarchy to label whether each step calls the next one or returns to it.
+- Everything happens in your editor, so go to definition, hover and your tests all work while you review.
+- Review progress is saved, and the file can be shared with a teammate or pasted into a pull request as a Mermaid diagram.
+
+## Set up your agent
+
+**Agent skill.** Copy [`agent-skills/ariadne-path`](agent-skills/ariadne-path) into `.claude/skills/` for Claude Code or `.github/skills/` for GitHub Copilot. The agent then writes a path file whenever it finishes a change, or when you ask for one.
+
+**Or a few lines of instructions.** Paste this into your `CLAUDE.md`, `AGENTS.md` or equivalent:
+
+```markdown
+When you finish a feature or ticket, write `<ticket>.ariadne.json` in the repo root so I can review it
+with the Ariadne VS Code extension. Format: { "label", "summary", "steps": [{ "filePath", "lineNumber",
+"codeSnippet", "customLabel", "detail", "kind" }] }. filePath is relative to the repo root, lineNumber is
+1-based, codeSnippet is the trimmed text of that line, customLabel is a short note (under 60 characters),
+detail explains why the code is there, and kind is "new", "changed", "context" or "test". Order the steps in
+the order the code runs, starting at the entry point, and include only the lines a reviewer needs to
+understand the change. If the change spans several repos, add "repo" (the repo name) to each step.
+```
+
+Only `label`, `steps`, `filePath` and `lineNumber` are required:
+
+```json
+{
+  "label": "PROJ-123 Token refresh",
+  "summary": "Expired access tokens are now refreshed once before the request is retried.",
+  "steps": [
+    {
+      "filePath": "src/api/client.ts",
+      "lineNumber": 42,
+      "codeSnippet": "if (res.status === 401 && !retried) {",
+      "customLabel": "Catch the 401",
+      "kind": "changed",
+      "detail": "Only retries once, so a revoked refresh token cannot loop."
+    }
+  ]
+}
+```
+
+The file can also hold an array of paths, or `{ "paths": [...] }`.
+
+## Watch the tour
+
+[![Trailer and feature tour on YouTube](https://img.youtube.com/vi/xOl4pF0YOAk/maxresdefault.jpg)](https://youtu.be/xOl4pF0YOAk)
 
 The first minute is the trailer, followed by a tour of every feature.
 
-## Support the creator
-
-<a href="https://www.buymeacoffee.com/jhhtaylor" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="217" height="60"></a>
-
-Love this extension? You can support its development with a small donation - completely optional! Your support helps me keep creating and improving tools like this.
-
 ## Features
 
-- **Call Hierarchy View**: Automatically visualises all methods in the active file and their outgoing calls, filtered to workspace code only
-- **Create Code Paths**: Organize related code locations into named paths
-- **Add Code Locations**: Right-click on any line to add it to a code path
-- **Navigate Through Paths**: Jump between steps in your code path
-- **Play Mode**: Automatically walk through all steps in a path
-- **Inline Notes**: Each step's number and note appear at the end of its line, with a hover for details and next/previous links
-- **Path Map**: A side panel that follows you through the path, showing which function each step sits in and whether it calls, or returns to, the next one
-- **Review Tracking**: Tick off steps as you review them and see progress in the sidebar, the path map and the status bar
-- **Step Kinds**: Mark steps as new, changed, context or test code, each with its own icon and colour
-- **Open Changes**: Diff a step's file against your base branch to see what was changed there
-- **Shareable Files**: Exported files use workspace-relative paths, so they work on a teammate's machine
-- **Copy as Mermaid**: Paste a code path into a PR description or doc as a diagram
-- **Persistent Storage**: Your code paths are saved per workspace
+- **Guided review**: step through a path with keyboard shortcuts, the status bar, or Play mode, which walks through every step on a timer
+- **Diffs where they help**: a step whose file changed opens as a diff against your base branch, and the toolbar switches between diffs and the plain editor
+- **Open All Changes**: every file a path changed in one scrolling diff, in the order the path visits them
+- **Inline notes**: each step's number and note appear at the end of its line, with a hover for details and next and previous links
+- **Path map**: a side panel that follows you through the path, showing which function each step sits in and whether it calls, or returns to, the next one
+- **Review tracking**: tick off steps as you review them and see progress in the sidebar, the path map and the status bar
+- **Step kinds**: mark steps as new, changed, context or test code, each with its own icon and colour
+- **Shareable files**: exported files use workspace-relative paths and can span several repositories, so they work on a teammate's machine
+- **Copy as Mermaid**: paste a path into a PR description or doc as a diagram
+- **Call hierarchy view**: every method in the active file and the workspace methods it calls
+- **Your own paths**: right-click any line to add it to a path, for onboarding, debugging or documenting a flow by hand
 
 ## Usage
 
 ### Call Hierarchy View
 
-The Call Hierarchy panel appears at the top of the Pathfinder sidebar and automatically refreshes when you switch files. It shows every method in the active file along with the workspace methods each one calls, up to 3 levels deep by default.
+The Call Hierarchy panel appears at the top of the Ariadne sidebar and automatically refreshes when you switch files. It shows every method in the active file along with the workspace methods each one calls, up to 3 levels deep by default.
 
 - Click any node to navigate to that method
 - Use the depth toggle buttons in the panel toolbar to switch between 3 levels and all levels
@@ -50,8 +98,8 @@ The Call Hierarchy panel appears at the top of the Pathfinder sidebar and automa
 
 ### Creating a Code Path
 
-1. Click the `+` icon in the Pathfinder sidebar, or
-2. Use the command palette: `Pathfinder: Create New Code Path`
+1. Click the `+` icon in the Ariadne sidebar, or
+2. Use the command palette: `Ariadne: Create New Code Path`
 3. Enter a name for your code path (e.g., "User Authentication Flow")
 
 ### Adding Steps to a Path
@@ -100,80 +148,53 @@ Click the map icon next to a code path to open the **Path Map**. It lists the st
 
 Right-click a step and choose **Set Kind...** to mark it as **New** (code added for this change), **Changed** (existing code modified), **Context** (unchanged code that explains the flow) or **Test**. Kinds show as coloured icons in the sidebar, as tags in the path map, inline notes and hover, and as coloured outlines in Mermaid diagrams.
 
-Tick the checkbox on a step once you have reviewed it. Right-click a step and choose **Open Changes** to diff its file against the merge base with your main branch, or against `pathfinder.diffBase` if set.
+Tick the checkbox on a step once you have reviewed it. When a step's file has changed, clicking the step opens a diff against the merge base with your main branch (or `ariadne.diffBase` if set), with the step's line selected. New files, unchanged files and context steps open in the plain editor. The toolbar button in the Code Paths view switches between this, always opening a diff, and always opening the editor. Diffs open in a preview tab, so stepping through a path reuses one tab instead of piling them up, while files you open stay open. The `ariadne.previewTabs` setting changes this, and Cmd+click (Ctrl+click on Windows and Linux) on a step in the path map does the opposite for that click. Right-click a step and choose **Open Changes** for its diff at any time, or right-click a code path and choose **Open All Changes** to scroll through every file it changed in one diff, in the order the path visits them.
 
 ### Importing and Exporting
 
-Click the import icon at the top of the Code Paths view. Pathfinder lists every `*pathfinder*.json` file in the workspace, newest first, so most imports never open a file dialog. Choose **Browse...** to pick a file elsewhere; the dialog opens in the folder of the file you are editing. You can also right-click any `.json` file in the Explorer and choose **Import into Pathfinder**.
+Click the import icon at the top of the Code Paths view. Ariadne lists every `*ariadne*.json` file in the workspace (and older `*pathfinder*.json` files), newest first, so most imports never open a file dialog. Choose **Browse...** to pick a file elsewhere; the dialog opens in the folder of the file you are editing. You can also right-click any `.json` file in the Explorer and choose **Import into Ariadne**.
 
 Re-importing a file replaces paths with the same `id` (or the same label when there is no `id`), so you can import an updated file without getting duplicates. If code has moved since the file was written, each step follows its `codeSnippet` to the line where it now lives.
 
 Export is under the `...` menu. Each step is saved relative to its Git repository, along with the repository's name (taken from its `origin` remote), so a file you share works on someone else's machine. A path can span several repositories: open them together in a multi-root workspace, and on import each step is matched to the workspace folder of the repo it names. Older files with absolute paths are matched to the current workspace when imported.
 
-### Writing Pathfinder Files with an AI
+## Use it in the VS Code Agents window
 
-Pathfinder is handy for walking through a feature an AI agent wrote for you. Ask the agent to write a `<name>.pathfinder.json` file at the root of the repo alongside its changes. Only `label`, `steps`, `filePath` and `lineNumber` are required:
+The Agents window only runs a short list of extensions by default. To turn Ariadne on there, add this to your user settings and reopen the window:
 
 ```json
-{
-  "label": "PROJ-123 Token refresh",
-  "summary": "Expired access tokens are now refreshed once before the request is retried.",
-  "steps": [
-    {
-      "filePath": "src/api/client.ts",
-      "lineNumber": 42,
-      "codeSnippet": "if (res.status === 401 && !retried) {",
-      "customLabel": "Catch the 401",
-      "kind": "changed",
-      "detail": "Only retries once, so a revoked refresh token cannot loop."
-    }
-  ]
-}
+"extensions.supportAgentsWindow": { "jhhtaylor.pathfinder-code-paths": true }
 ```
-
-You can paste this into your `CLAUDE.md`, `AGENTS.md` or equivalent:
-
-```markdown
-When you finish a feature or ticket, write `<ticket>.pathfinder.json` in the repo root so I can review it
-with the Pathfinder VS Code extension. Format: { "label", "summary", "steps": [{ "filePath", "lineNumber",
-"codeSnippet", "customLabel", "detail", "kind" }] }. filePath is relative to the repo root, lineNumber is
-1-based, codeSnippet is the trimmed text of that line, customLabel is a short note (under 60 characters),
-detail explains why the code is there, and kind is "new", "changed", "context" or "test". Order the steps in
-the order the code runs, starting at the entry point, and include only the lines a reviewer needs to
-understand the change. If the change spans several repos, add "repo" (the repo name) to each step.
-```
-
-The file can also hold an array of paths, or `{ "paths": [...] }`.
 
 ## Commands
 
-- `Pathfinder: Create New Code Path` - Create a new code path
-- `Pathfinder: Add to Code Path...` - Add current line to a code path
-- `Pathfinder: Go to Next Step` - Navigate to the next step
-- `Pathfinder: Go to Previous Step` - Navigate to the previous step
-- `Pathfinder: Import Code Paths...` - Import from a workspace file or browse for one
-- `Pathfinder: Export Code Paths...` - Export all code paths to a JSON file
-- `Pathfinder: Show Path Map` - Open the path map for the current code path
-- `Pathfinder: Copy as Mermaid Diagram` - Copy a code path as a Mermaid flowchart
+- `Ariadne: Import Code Paths...` - Import from a workspace file or browse for one
+- `Ariadne: Go to Next Step` - Navigate to the next step
+- `Ariadne: Go to Previous Step` - Navigate to the previous step
+- `Ariadne: Show Path Map` - Open the path map for the current code path
+- `Ariadne: Open All Changes` - Diff every file the current code path changed
+- `Ariadne: Copy as Mermaid Diagram` - Copy a code path as a Mermaid flowchart
+- `Ariadne: Create New Code Path` - Create a new code path
+- `Ariadne: Add to Code Path...` - Add current line to a code path
+- `Ariadne: Export Code Paths...` - Export all code paths to a JSON file
 
 ## Extension Settings
 
-This extension stores code paths in your workspace state.
+Code paths are saved per workspace.
 
-- `pathfinder.showInlineNotes`: show step notes at the end of their lines (default `true`)
-- `pathfinder.showReviewCheckboxes`: show review checkboxes on steps (default `true`)
-- `pathfinder.diffBase`: Git ref for Open Changes; empty uses the merge base with `origin/main`, `origin/master`, `main` or `master`
-- `pathfinder.importExportDirectory`: fixed folder for the import and export dialogs
-- `pathfinder.playDelaySeconds`: delay between steps when playing a path (default `1.5`)
-- `pathfinder.promptForName`: ask for a name when creating a path (default `false`)
+- `ariadne.stepView`: how a step opens: `auto` (a diff when its file changed, default), `diff` or `editor`
+- `ariadne.previewTabs`: which steps open in a preview tab that the next step reuses: `diffs` (default), `all` or `none`. Cmd+click (Ctrl+click) a step in the path map to do the opposite
+- `ariadne.diffBase`: Git ref for diffs; empty uses the merge base with `origin/main`, `origin/master`, `main` or `master`
+- `ariadne.showInlineNotes`: show step notes at the end of their lines (default `true`)
+- `ariadne.showReviewCheckboxes`: show review checkboxes on steps (default `true`)
+- `ariadne.importExportDirectory`: fixed folder for the import and export dialogs
+- `ariadne.playDelaySeconds`: delay between steps when playing a path (default `1.5`)
+- `ariadne.promptForName`: ask for a name when creating a path (default `false`)
+- `ariadne.callHierarchy.excludeExternalPackages`: hide calls into third-party code in the call hierarchy (default `true`)
 
-## Use Cases
+### Coming from Pathfinder
 
-- **Code Review**: Mark important sections of code during review
-- **Learning**: Create paths through unfamiliar codebases
-- **Debugging**: Track the flow of execution through your code
-- **Documentation**: Create guided tours of your codebase
-- **Onboarding**: Help new team members understand code flows
+Your saved code paths carry over, and `*.pathfinder.json` files still import. Settings moved from `pathfinder.*` to `ariadne.*`, so copy any you changed across to the new names.
 
 ## Call Hierarchy Language Compatibility
 
@@ -194,15 +215,21 @@ The Call Hierarchy view depends on the installed language server extension adver
 
 Languages in the "best-effort" row use definition and implementation lookup to build the call tree. Expansion may be incomplete for calls through dynamic dispatch or lambdas. A banner in the panel indicates this mode.
 
-**Interface / abstract calls**: for all languages, Pathfinder prefers the concrete implementation over the interface declaration when building the call tree. Right-clicking a node and choosing **Go to Definition** navigates to the interface or abstract declaration instead. The Code Paths feature works for all languages regardless.
+**Interface / abstract calls**: for all languages, Ariadne prefers the concrete implementation over the interface declaration when building the call tree. Right-clicking a node and choosing **Go to Definition** navigates to the interface or abstract declaration instead. The Code Paths feature works for all languages regardless.
 
 ## Requirements
 
 VS Code version 1.99.0 or higher
 
+## Support the creator
+
+<a href="https://www.buymeacoffee.com/jhhtaylor" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" width="217" height="60"></a>
+
+Ariadne is free. If it saves you time, a coffee helps me keep building it.
+
 ## Known Issues
 
-If you encounter any problem, please open an [Issue](https://github.com/jhhtaylor/pathfinder/issues) on the GitHub repository.
+If you encounter any problem, please open an [Issue](https://github.com/jhhtaylor/ariadne/issues) on the GitHub repository.
 
 ## Release Notes
 

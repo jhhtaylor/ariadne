@@ -1,6 +1,6 @@
 {
   "name": "pathfinder-code-paths",
-  "displayName": "Pathfinder - Code Paths",
+  "displayName": "Ariadne: Review AI Agent Code Changes",
   "publisher": "jhhtaylor",
   "author": {
     "name": "Jon Taylor",
@@ -8,30 +8,51 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/jhhtaylor/pathfinder"
+    "url": "https://github.com/jhhtaylor/ariadne"
   },
   "sponsor": {
     "url": "https://www.buymeacoffee.com/jhhtaylor"
   },
-  "description": "Track and navigate through code logic flows by marking lines of code",
-  "icon": "media/pathfinder.png",
+  "description": "Review what your coding agent wrote as a guided walkthrough. Claude Code, Copilot agent mode, Codex or Cursor leaves a path file with its changes, and you step through it in the order the code runs, with the agent's notes inline, diffs against your base branch, a call map and review checkboxes.",
+  "icon": "media/ariadne.png",
   "galleryBanner": {
     "color": "#FF914D",
     "theme": "dark"
   },
-  "version": "0.3.4",
+  "version": "0.4.0",
   "engines": {
     "vscode": "^1.99.0"
   },
   "categories": [
+    "AI",
+    "Visualization",
     "Other"
   ],
   "keywords": [
-    "Code Navigation",
-    "Bookmarks",
-    "Code Flow",
-    "Tracing",
-    "Navigation"
+    "ai code review",
+    "code review",
+    "ai agent",
+    "coding agent",
+    "agentic",
+    "claude code",
+    "claude",
+    "copilot",
+    "github copilot",
+    "codex",
+    "cursor",
+    "agents.md",
+    "claude.md",
+    "agent skills",
+    "git diff",
+    "diff",
+    "pull request",
+    "walkthrough",
+    "code tour",
+    "call hierarchy",
+    "code flow",
+    "mermaid",
+    "onboarding",
+    "navigation"
   ],
   "activationEvents": [
     "onStartupFinished"
@@ -40,268 +61,292 @@
   "contributes": {
     "commands": [
       {
-        "command": "pathfinder.addToCodePath",
-        "category": "Pathfinder",
+        "command": "ariadne.addToCodePath",
+        "category": "Ariadne",
         "title": "Add to Code Path...",
         "icon": "$(plus)"
       },
       {
-        "command": "pathfinder.createNewPath",
-        "category": "Pathfinder",
+        "command": "ariadne.createNewPath",
+        "category": "Ariadne",
         "title": "Create New Code Path",
         "icon": "$(add)"
       },
       {
-        "command": "pathfinder.deletePath",
-        "category": "Pathfinder",
+        "command": "ariadne.deletePath",
+        "category": "Ariadne",
         "title": "Delete Code Path",
         "icon": "$(trash)"
       },
       {
-        "command": "pathfinder.renamePath",
-        "category": "Pathfinder",
+        "command": "ariadne.renamePath",
+        "category": "Ariadne",
         "title": "Rename Code Path...",
         "icon": "$(pencil)"
       },
       {
-        "command": "pathfinder.navigateToStep",
-        "category": "Pathfinder",
+        "command": "ariadne.navigateToStep",
+        "category": "Ariadne",
         "title": "Navigate to Step",
         "icon": "$(go-to-file)"
       },
       {
-        "command": "pathfinder.removeStep",
-        "category": "Pathfinder",
+        "command": "ariadne.removeStep",
+        "category": "Ariadne",
         "title": "Remove Step",
         "icon": "$(trash)"
       },
       {
-        "command": "pathfinder.renameStep",
-        "category": "Pathfinder",
+        "command": "ariadne.renameStep",
+        "category": "Ariadne",
         "title": "Rename Step...",
         "icon": "$(pencil)"
       },
       {
-        "command": "pathfinder.nextStep",
-        "category": "Pathfinder",
+        "command": "ariadne.nextStep",
+        "category": "Ariadne",
         "title": "Go to Next Step",
         "icon": "$(arrow-down)"
       },
       {
-        "command": "pathfinder.previousStep",
-        "category": "Pathfinder",
+        "command": "ariadne.previousStep",
+        "category": "Ariadne",
         "title": "Go to Previous Step",
         "icon": "$(arrow-up)"
       },
       {
-        "command": "pathfinder.playPath",
-        "category": "Pathfinder",
+        "command": "ariadne.playPath",
+        "category": "Ariadne",
         "title": "Play Code Path",
         "icon": "$(play)"
       },
       {
-        "command": "pathfinder.pausePlayPath",
-        "category": "Pathfinder",
+        "command": "ariadne.pausePlayPath",
+        "category": "Ariadne",
         "title": "Pause Playing Code Path",
         "icon": "$(debug-pause)"
       },
       {
-        "command": "pathfinder.resumePlayPath",
-        "category": "Pathfinder",
+        "command": "ariadne.resumePlayPath",
+        "category": "Ariadne",
         "title": "Resume Playing Code Path",
         "icon": "$(play)"
       },
       {
-        "command": "pathfinder.stopPlayPath",
-        "category": "Pathfinder",
+        "command": "ariadne.stopPlayPath",
+        "category": "Ariadne",
         "title": "Stop Playing Code Path",
         "icon": "$(debug-stop)"
       },
       {
-        "command": "pathfinder.exportCodePaths",
-        "category": "Pathfinder",
+        "command": "ariadne.exportCodePaths",
+        "category": "Ariadne",
         "title": "Export Code Paths...",
         "icon": "$(arrow-up)"
       },
       {
-        "command": "pathfinder.importCodePaths",
-        "category": "Pathfinder",
+        "command": "ariadne.importCodePaths",
+        "category": "Ariadne",
         "title": "Import Code Paths...",
         "icon": "$(desktop-download)"
       },
       {
-        "command": "pathfinder.collapseAll",
-        "category": "Pathfinder",
+        "command": "ariadne.collapseAll",
+        "category": "Ariadne",
         "title": "Collapse All Code Paths",
         "icon": "$(collapse-all)"
       },
       {
-        "command": "pathfinder.expandAll",
-        "category": "Pathfinder",
+        "command": "ariadne.expandAll",
+        "category": "Ariadne",
         "title": "Expand All Code Paths",
         "icon": "$(expand-all)"
       },
       {
-        "command": "pathfinder.showMoreOptions",
-        "category": "Pathfinder",
+        "command": "ariadne.showMoreOptions",
+        "category": "Ariadne",
         "title": "More Options...",
         "icon": "$(ellipsis)"
       },
       {
-        "command": "pathfinder.callHierarchy.setDepth3",
-        "category": "Pathfinder",
+        "command": "ariadne.callHierarchy.setDepth3",
+        "category": "Ariadne",
         "title": "Depth: 3 Levels",
         "icon": "$(list-tree)"
       },
       {
-        "command": "pathfinder.callHierarchy.setDepthAll",
-        "category": "Pathfinder",
+        "command": "ariadne.callHierarchy.setDepthAll",
+        "category": "Ariadne",
         "title": "Depth: All Levels",
         "icon": "$(type-hierarchy)"
       },
       {
-        "command": "pathfinder.callHierarchy.refresh",
-        "category": "Pathfinder",
+        "command": "ariadne.callHierarchy.refresh",
+        "category": "Ariadne",
         "title": "Refresh Call Hierarchy",
         "icon": "$(refresh)"
       },
       {
-        "command": "pathfinder.callHierarchy.navigateToNode",
-        "category": "Pathfinder",
+        "command": "ariadne.callHierarchy.navigateToNode",
+        "category": "Ariadne",
         "title": "Navigate to Method",
         "icon": "$(go-to-file)"
       },
       {
-        "command": "pathfinder.callHierarchy.goToDefinition",
-        "category": "Pathfinder",
+        "command": "ariadne.callHierarchy.goToDefinition",
+        "category": "Ariadne",
         "title": "Go to Definition",
         "icon": "$(go-to-file)"
       },
       {
-        "command": "pathfinder.callHierarchy.addToCodePath",
-        "category": "Pathfinder",
+        "command": "ariadne.callHierarchy.addToCodePath",
+        "category": "Ariadne",
         "title": "Add to Code Path...",
         "icon": "$(plus)"
       },
       {
-        "command": "pathfinder.callHierarchy.debugDump",
-        "category": "Pathfinder",
+        "command": "ariadne.callHierarchy.debugDump",
+        "category": "Ariadne",
         "title": "Call Hierarchy: Debug Dump"
       },
       {
-        "command": "pathfinder.importFromExplorer",
-        "category": "Pathfinder",
-        "title": "Import into Pathfinder"
+        "command": "ariadne.importFromExplorer",
+        "category": "Ariadne",
+        "title": "Import into Ariadne"
       },
       {
-        "command": "pathfinder.goToStep",
-        "category": "Pathfinder",
+        "command": "ariadne.goToStep",
+        "category": "Ariadne",
         "title": "Go to Step"
       },
       {
-        "command": "pathfinder.toggleStepReviewed",
-        "category": "Pathfinder",
+        "command": "ariadne.toggleStepReviewed",
+        "category": "Ariadne",
         "title": "Toggle Step Reviewed",
         "icon": "$(check)"
       },
       {
-        "command": "pathfinder.openStepChanges",
-        "category": "Pathfinder",
+        "command": "ariadne.openStepChanges",
+        "category": "Ariadne",
         "title": "Open Changes",
         "icon": "$(git-compare)"
       },
       {
-        "command": "pathfinder.showPathMap",
-        "category": "Pathfinder",
+        "command": "ariadne.showPathMap",
+        "category": "Ariadne",
         "title": "Show Path Map",
         "icon": "$(type-hierarchy)"
       },
       {
-        "command": "pathfinder.copyAsMermaid",
-        "category": "Pathfinder",
+        "command": "ariadne.copyAsMermaid",
+        "category": "Ariadne",
         "title": "Copy as Mermaid Diagram",
         "icon": "$(copy)"
       },
       {
-        "command": "pathfinder.editPathSummary",
-        "category": "Pathfinder",
+        "command": "ariadne.editPathSummary",
+        "category": "Ariadne",
         "title": "Edit Summary...",
         "icon": "$(note)"
       },
       {
-        "command": "pathfinder.copyStepWithCode",
-        "category": "Pathfinder",
+        "command": "ariadne.copyStepWithCode",
+        "category": "Ariadne",
         "title": "Copy Step With Code"
       },
       {
-        "command": "pathfinder.copyRelativePath",
-        "category": "Pathfinder",
+        "command": "ariadne.copyRelativePath",
+        "category": "Ariadne",
         "title": "Copy Relative Path"
       },
       {
-        "command": "pathfinder.copyRelativePathWithLine",
-        "category": "Pathfinder",
+        "command": "ariadne.copyRelativePathWithLine",
+        "category": "Ariadne",
         "title": "Copy Relative Path With Line"
       },
       {
-        "command": "pathfinder.copyPath",
-        "category": "Pathfinder",
+        "command": "ariadne.copyPath",
+        "category": "Ariadne",
         "title": "Copy Path"
       },
       {
-        "command": "pathfinder.copyFileName",
-        "category": "Pathfinder",
+        "command": "ariadne.copyFileName",
+        "category": "Ariadne",
         "title": "Copy File Name"
       },
       {
-        "command": "pathfinder.copyFileNameWithExtension",
-        "category": "Pathfinder",
+        "command": "ariadne.copyFileNameWithExtension",
+        "category": "Ariadne",
         "title": "Copy File Name With Extension"
       },
       {
-        "command": "pathfinder.copyAtMention",
-        "category": "Pathfinder",
+        "command": "ariadne.copyAtMention",
+        "category": "Ariadne",
         "title": "Copy as @ Mention"
       },
       {
-        "command": "pathfinder.copyRepoName",
-        "category": "Pathfinder",
+        "command": "ariadne.copyRepoName",
+        "category": "Ariadne",
         "title": "Copy Repo Name"
       },
       {
-        "command": "pathfinder.copyPathStepsWithCode",
-        "category": "Pathfinder",
+        "command": "ariadne.copyPathStepsWithCode",
+        "category": "Ariadne",
         "title": "Copy Steps With Code"
       },
       {
-        "command": "pathfinder.copyPathFilePaths",
-        "category": "Pathfinder",
+        "command": "ariadne.copyPathFilePaths",
+        "category": "Ariadne",
         "title": "Copy File Paths"
       },
       {
-        "command": "pathfinder.setStepKind",
-        "category": "Pathfinder",
+        "command": "ariadne.setStepKind",
+        "category": "Ariadne",
         "title": "Set Kind...",
         "icon": "$(tag)"
+      },
+      {
+        "command": "ariadne.openPathChanges",
+        "category": "Ariadne",
+        "title": "Open All Changes",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "ariadne.stepView.auto",
+        "category": "Ariadne",
+        "title": "Step View: Auto (Click for Diff)",
+        "icon": "$(diff-modified)"
+      },
+      {
+        "command": "ariadne.stepView.diff",
+        "category": "Ariadne",
+        "title": "Step View: Diff (Click for Editor)",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "ariadne.stepView.editor",
+        "category": "Ariadne",
+        "title": "Step View: Editor (Click for Auto)",
+        "icon": "$(file-code)"
       }
     ],
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "pathfinder",
-          "title": "Pathfinder",
+          "id": "ariadne",
+          "title": "Ariadne",
           "icon": "media/icon.svg"
         }
       ]
     },
     "views": {
-      "pathfinder": [
+      "ariadne": [
         {
-          "id": "pathfinderCallHierarchy",
+          "id": "ariadneCallHierarchy",
           "name": "Call Hierarchy"
         },
         {
-          "id": "pathfinder",
+          "id": "ariadne",
           "name": "Code Paths"
         }
       ]
@@ -309,440 +354,505 @@
     "menus": {
       "view/title": [
         {
-          "command": "pathfinder.importCodePaths",
-          "when": "view == pathfinder",
+          "command": "ariadne.importCodePaths",
+          "when": "view == ariadne",
           "group": "navigation@0"
         },
         {
-          "command": "pathfinder.createNewPath",
-          "when": "view == pathfinder",
+          "command": "ariadne.createNewPath",
+          "when": "view == ariadne",
           "group": "navigation@1"
         },
         {
-          "command": "pathfinder.collapseAll",
-          "when": "view == pathfinder && !pathfinder:allCollapsed",
+          "command": "ariadne.stepView.editor",
+          "when": "view == ariadne && ariadne:stepView == editor",
           "group": "navigation@2"
         },
         {
-          "command": "pathfinder.expandAll",
-          "when": "view == pathfinder && pathfinder:allCollapsed",
+          "command": "ariadne.stepView.diff",
+          "when": "view == ariadne && ariadne:stepView == diff",
           "group": "navigation@2"
         },
         {
-          "command": "pathfinder.showMoreOptions",
-          "when": "view == pathfinder",
+          "command": "ariadne.stepView.auto",
+          "when": "view == ariadne && ariadne:stepView == auto",
+          "group": "navigation@2"
+        },
+        {
+          "command": "ariadne.collapseAll",
+          "when": "view == ariadne && !ariadne:allCollapsed",
           "group": "navigation@3"
         },
         {
-          "command": "pathfinder.callHierarchy.setDepth3",
-          "when": "view == pathfinderCallHierarchy",
+          "command": "ariadne.expandAll",
+          "when": "view == ariadne && ariadne:allCollapsed",
+          "group": "navigation@3"
+        },
+        {
+          "command": "ariadne.showMoreOptions",
+          "when": "view == ariadne",
+          "group": "navigation@4"
+        },
+        {
+          "command": "ariadne.callHierarchy.setDepth3",
+          "when": "view == ariadneCallHierarchy",
           "group": "navigation@0"
         },
         {
-          "command": "pathfinder.callHierarchy.setDepthAll",
-          "when": "view == pathfinderCallHierarchy",
+          "command": "ariadne.callHierarchy.setDepthAll",
+          "when": "view == ariadneCallHierarchy",
           "group": "navigation@2"
         },
         {
-          "command": "pathfinder.callHierarchy.refresh",
-          "when": "view == pathfinderCallHierarchy",
+          "command": "ariadne.callHierarchy.refresh",
+          "when": "view == ariadneCallHierarchy",
           "group": "navigation@3"
         }
       ],
       "editor/context": [
         {
-          "command": "pathfinder.addToCodePath",
-          "group": "pathfinder@1"
+          "command": "ariadne.addToCodePath",
+          "group": "ariadne@1"
         }
       ],
       "view/item/context": [
         {
-          "command": "pathfinder.renamePath",
-          "when": "view == pathfinder && viewItem == path",
+          "command": "ariadne.renamePath",
+          "when": "view == ariadne && viewItem == path",
           "group": "inline@1"
         },
         {
-          "command": "pathfinder.playPath",
-          "when": "view == pathfinder && viewItem == path && !pathfinder:isPlaying",
+          "command": "ariadne.playPath",
+          "when": "view == ariadne && viewItem == path && !ariadne:isPlaying",
           "group": "inline@2"
         },
         {
-          "command": "pathfinder.pausePlayPath",
-          "when": "view == pathfinder && pathfinder:isPlaying && !pathfinder:isPaused",
+          "command": "ariadne.pausePlayPath",
+          "when": "view == ariadne && ariadne:isPlaying && !ariadne:isPaused",
           "group": "inline@2"
         },
         {
-          "command": "pathfinder.resumePlayPath",
-          "when": "view == pathfinder && pathfinder:isPlaying && pathfinder:isPaused",
+          "command": "ariadne.resumePlayPath",
+          "when": "view == ariadne && ariadne:isPlaying && ariadne:isPaused",
           "group": "inline@2"
         },
         {
-          "command": "pathfinder.stopPlayPath",
-          "when": "view == pathfinder && pathfinder:isPlaying",
+          "command": "ariadne.stopPlayPath",
+          "when": "view == ariadne && ariadne:isPlaying",
           "group": "inline@2"
         },
         {
-          "command": "pathfinder.deletePath",
-          "when": "view == pathfinder && viewItem == path",
+          "command": "ariadne.deletePath",
+          "when": "view == ariadne && viewItem == path",
           "group": "inline@3"
         },
         {
-          "command": "pathfinder.navigateToStep",
-          "when": "view == pathfinder && viewItem == step",
+          "command": "ariadne.navigateToStep",
+          "when": "view == ariadne && viewItem == step",
           "group": "inline@0"
         },
         {
-          "command": "pathfinder.renameStep",
-          "when": "view == pathfinder && viewItem == step",
+          "command": "ariadne.renameStep",
+          "when": "view == ariadne && viewItem == step",
           "group": "inline@1"
         },
         {
-          "command": "pathfinder.removeStep",
-          "when": "view == pathfinder && viewItem == step",
+          "command": "ariadne.removeStep",
+          "when": "view == ariadne && viewItem == step",
           "group": "inline@2"
         },
         {
-          "command": "pathfinder.renameStep",
-          "when": "view == pathfinder && viewItem == step",
+          "command": "ariadne.renameStep",
+          "when": "view == ariadne && viewItem == step",
           "group": "stepactions@0"
         },
         {
-          "command": "pathfinder.callHierarchy.navigateToNode",
-          "when": "view == pathfinderCallHierarchy && (viewItem == callNodeRoot || viewItem == callNode)",
+          "command": "ariadne.callHierarchy.navigateToNode",
+          "when": "view == ariadneCallHierarchy && (viewItem == callNodeRoot || viewItem == callNode)",
           "group": "inline@0"
         },
         {
-          "command": "pathfinder.callHierarchy.goToDefinition",
-          "when": "view == pathfinderCallHierarchy && (viewItem == callNodeRoot || viewItem == callNode)",
+          "command": "ariadne.callHierarchy.goToDefinition",
+          "when": "view == ariadneCallHierarchy && (viewItem == callNodeRoot || viewItem == callNode)",
           "group": "callhierarchy@0"
         },
         {
-          "command": "pathfinder.callHierarchy.addToCodePath",
-          "when": "view == pathfinderCallHierarchy && (viewItem == callNodeRoot || viewItem == callNode)",
+          "command": "ariadne.callHierarchy.addToCodePath",
+          "when": "view == ariadneCallHierarchy && (viewItem == callNodeRoot || viewItem == callNode)",
           "group": "callhierarchy@1"
         },
         {
-          "command": "pathfinder.showPathMap",
-          "when": "view == pathfinder && viewItem == path",
+          "command": "ariadne.showPathMap",
+          "when": "view == ariadne && viewItem == path",
           "group": "inline@0"
         },
         {
-          "command": "pathfinder.editPathSummary",
-          "when": "view == pathfinder && viewItem == path",
+          "command": "ariadne.editPathSummary",
+          "when": "view == ariadne && viewItem == path",
           "group": "pathactions@0"
         },
         {
-          "command": "pathfinder.showPathMap",
-          "when": "view == pathfinder && viewItem == path",
+          "command": "ariadne.showPathMap",
+          "when": "view == ariadne && viewItem == path",
           "group": "pathactions@1"
         },
         {
-          "command": "pathfinder.setStepKind",
-          "when": "view == pathfinder && viewItem == step",
+          "command": "ariadne.openPathChanges",
+          "when": "view == ariadne && viewItem == path",
+          "group": "pathactions@2"
+        },
+        {
+          "command": "ariadne.setStepKind",
+          "when": "view == ariadne && viewItem == step",
           "group": "stepactions@1"
         },
         {
-          "command": "pathfinder.openStepChanges",
-          "when": "view == pathfinder && viewItem == step",
+          "command": "ariadne.openStepChanges",
+          "when": "view == ariadne && viewItem == step",
           "group": "stepactions@2"
         },
         {
-          "submenu": "pathfinder.stepCopy",
-          "when": "view == pathfinder && viewItem == step",
+          "submenu": "ariadne.stepCopy",
+          "when": "view == ariadne && viewItem == step",
           "group": "stepcopy@0"
         },
         {
-          "submenu": "pathfinder.pathCopy",
-          "when": "view == pathfinder && viewItem == path",
+          "submenu": "ariadne.pathCopy",
+          "when": "view == ariadne && viewItem == path",
           "group": "pathcopy@0"
         }
       ],
       "commandPalette": [
         {
-          "command": "pathfinder.addToCodePath"
+          "command": "ariadne.addToCodePath"
         },
         {
-          "command": "pathfinder.createNewPath"
+          "command": "ariadne.createNewPath"
         },
         {
-          "command": "pathfinder.nextStep"
+          "command": "ariadne.nextStep"
         },
         {
-          "command": "pathfinder.previousStep"
+          "command": "ariadne.previousStep"
         },
         {
-          "command": "pathfinder.navigateToStep",
+          "command": "ariadne.navigateToStep",
           "when": "false"
         },
         {
-          "command": "pathfinder.removeStep",
+          "command": "ariadne.removeStep",
           "when": "false"
         },
         {
-          "command": "pathfinder.renameStep",
+          "command": "ariadne.renameStep",
           "when": "false"
         },
         {
-          "command": "pathfinder.deletePath",
+          "command": "ariadne.deletePath",
           "when": "false"
         },
         {
-          "command": "pathfinder.renamePath",
+          "command": "ariadne.renamePath",
           "when": "false"
         },
         {
-          "command": "pathfinder.playPath",
+          "command": "ariadne.playPath",
           "when": "false"
         },
         {
-          "command": "pathfinder.pausePlayPath"
+          "command": "ariadne.pausePlayPath"
         },
         {
-          "command": "pathfinder.resumePlayPath"
+          "command": "ariadne.resumePlayPath"
         },
         {
-          "command": "pathfinder.stopPlayPath"
+          "command": "ariadne.stopPlayPath"
         },
         {
-          "command": "pathfinder.exportCodePaths"
+          "command": "ariadne.exportCodePaths"
         },
         {
-          "command": "pathfinder.importCodePaths"
+          "command": "ariadne.importCodePaths"
         },
         {
-          "command": "pathfinder.collapseAll",
+          "command": "ariadne.collapseAll",
           "when": "false"
         },
         {
-          "command": "pathfinder.expandAll",
+          "command": "ariadne.expandAll",
           "when": "false"
         },
         {
-          "command": "pathfinder.showMoreOptions"
+          "command": "ariadne.showMoreOptions"
         },
         {
-          "command": "pathfinder.callHierarchy.setDepth3"
+          "command": "ariadne.callHierarchy.setDepth3"
         },
         {
-          "command": "pathfinder.callHierarchy.setDepthAll"
+          "command": "ariadne.callHierarchy.setDepthAll"
         },
         {
-          "command": "pathfinder.callHierarchy.refresh"
+          "command": "ariadne.callHierarchy.refresh"
         },
         {
-          "command": "pathfinder.callHierarchy.navigateToNode",
+          "command": "ariadne.callHierarchy.navigateToNode",
           "when": "false"
         },
         {
-          "command": "pathfinder.callHierarchy.goToDefinition",
+          "command": "ariadne.callHierarchy.goToDefinition",
           "when": "false"
         },
         {
-          "command": "pathfinder.callHierarchy.addToCodePath",
+          "command": "ariadne.callHierarchy.addToCodePath",
           "when": "false"
         },
         {
-          "command": "pathfinder.callHierarchy.debugDump"
+          "command": "ariadne.callHierarchy.debugDump"
         },
         {
-          "command": "pathfinder.importFromExplorer",
+          "command": "ariadne.importFromExplorer",
           "when": "false"
         },
         {
-          "command": "pathfinder.goToStep",
+          "command": "ariadne.goToStep",
           "when": "false"
         },
         {
-          "command": "pathfinder.toggleStepReviewed",
+          "command": "ariadne.toggleStepReviewed",
           "when": "false"
         },
         {
-          "command": "pathfinder.openStepChanges",
+          "command": "ariadne.openStepChanges",
           "when": "false"
         },
         {
-          "command": "pathfinder.editPathSummary",
+          "command": "ariadne.editPathSummary",
           "when": "false"
         },
         {
-          "command": "pathfinder.showPathMap"
+          "command": "ariadne.showPathMap"
         },
         {
-          "command": "pathfinder.copyAsMermaid"
+          "command": "ariadne.copyAsMermaid"
         },
         {
-          "command": "pathfinder.copyStepWithCode",
+          "command": "ariadne.copyStepWithCode",
           "when": "false"
         },
         {
-          "command": "pathfinder.copyRelativePath",
+          "command": "ariadne.copyRelativePath",
           "when": "false"
         },
         {
-          "command": "pathfinder.copyRelativePathWithLine",
+          "command": "ariadne.copyRelativePathWithLine",
           "when": "false"
         },
         {
-          "command": "pathfinder.copyPath",
+          "command": "ariadne.copyPath",
           "when": "false"
         },
         {
-          "command": "pathfinder.copyFileName",
+          "command": "ariadne.copyFileName",
           "when": "false"
         },
         {
-          "command": "pathfinder.copyFileNameWithExtension",
+          "command": "ariadne.copyFileNameWithExtension",
           "when": "false"
         },
         {
-          "command": "pathfinder.copyAtMention",
+          "command": "ariadne.copyAtMention",
           "when": "false"
         },
         {
-          "command": "pathfinder.copyRepoName",
+          "command": "ariadne.copyRepoName",
           "when": "false"
         },
         {
-          "command": "pathfinder.copyPathStepsWithCode",
+          "command": "ariadne.copyPathStepsWithCode",
           "when": "false"
         },
         {
-          "command": "pathfinder.copyPathFilePaths",
+          "command": "ariadne.copyPathFilePaths",
           "when": "false"
         },
         {
-          "command": "pathfinder.setStepKind",
+          "command": "ariadne.setStepKind",
+          "when": "false"
+        },
+        {
+          "command": "ariadne.openPathChanges"
+        },
+        {
+          "command": "ariadne.stepView.auto",
+          "when": "false"
+        },
+        {
+          "command": "ariadne.stepView.diff",
+          "when": "false"
+        },
+        {
+          "command": "ariadne.stepView.editor",
           "when": "false"
         }
       ],
       "explorer/context": [
         {
-          "command": "pathfinder.importFromExplorer",
+          "command": "ariadne.importFromExplorer",
           "when": "resourceExtname == .json",
-          "group": "pathfinder@1"
+          "group": "ariadne@1"
         }
       ],
-      "pathfinder.stepCopy": [
+      "ariadne.stepCopy": [
         {
-          "command": "pathfinder.copyStepWithCode",
+          "command": "ariadne.copyStepWithCode",
           "group": "1_code@0"
         },
         {
-          "command": "pathfinder.copyRelativePath",
+          "command": "ariadne.copyRelativePath",
           "group": "2_path@0"
         },
         {
-          "command": "pathfinder.copyRelativePathWithLine",
+          "command": "ariadne.copyRelativePathWithLine",
           "group": "2_path@1"
         },
         {
-          "command": "pathfinder.copyPath",
+          "command": "ariadne.copyPath",
           "group": "2_path@2"
         },
         {
-          "command": "pathfinder.copyFileName",
+          "command": "ariadne.copyFileName",
           "group": "3_name@0"
         },
         {
-          "command": "pathfinder.copyFileNameWithExtension",
+          "command": "ariadne.copyFileNameWithExtension",
           "group": "3_name@1"
         },
         {
-          "command": "pathfinder.copyAtMention",
+          "command": "ariadne.copyAtMention",
           "group": "4_mention@0"
         },
         {
-          "command": "pathfinder.copyRepoName",
+          "command": "ariadne.copyRepoName",
           "group": "5_repo@0"
         }
       ],
-      "pathfinder.pathCopy": [
+      "ariadne.pathCopy": [
         {
-          "command": "pathfinder.copyPathStepsWithCode",
+          "command": "ariadne.copyPathStepsWithCode",
           "group": "1_code@0"
         },
         {
-          "command": "pathfinder.copyPathFilePaths",
+          "command": "ariadne.copyPathFilePaths",
           "group": "2_path@0"
         },
         {
-          "command": "pathfinder.copyAsMermaid",
+          "command": "ariadne.copyAsMermaid",
           "group": "3_diagram@0"
         }
       ]
     },
     "keybindings": [
       {
-        "command": "pathfinder.addToCodePath",
+        "command": "ariadne.addToCodePath",
         "key": "ctrl+alt+p",
         "mac": "cmd+alt+p"
       },
       {
-        "command": "pathfinder.nextStep",
+        "command": "ariadne.nextStep",
         "key": "ctrl+alt+down",
         "mac": "cmd+alt+down"
       },
       {
-        "command": "pathfinder.previousStep",
+        "command": "ariadne.previousStep",
         "key": "ctrl+alt+up",
         "mac": "cmd+alt+up"
       }
     ],
     "configuration": {
-      "title": "Pathfinder",
+      "title": "Ariadne",
       "properties": {
-        "pathfinder.playDelaySeconds": {
+        "ariadne.playDelaySeconds": {
           "type": "number",
           "default": 1.5,
           "minimum": 0.5,
           "maximum": 10,
           "description": "Delay in seconds between steps when playing a code path. The default is 1.5 seconds."
         },
-        "pathfinder.importExportDirectory": {
+        "ariadne.importExportDirectory": {
           "type": "string",
           "default": "",
           "description": "Directory for importing/exporting code paths. Can be absolute or relative to workspace root. When empty, the import dialog opens in the folder of the active file and export defaults to the workspace root."
         },
-        "pathfinder.promptForName": {
+        "ariadne.promptForName": {
           "type": "boolean",
           "default": false,
           "description": "Prompt for a custom name when creating a new code path. When disabled, paths are automatically named 'Code Path 1', 'Code Path 2', etc."
         },
-        "pathfinder.callHierarchy.excludeExternalPackages": {
+        "ariadne.callHierarchy.excludeExternalPackages": {
           "type": "boolean",
           "default": true,
           "description": "In the Call Hierarchy view, hide methods that live outside the workspace (e.g. npm packages, SDK standard library calls). Disable to show all outgoing calls including third-party code."
         },
-        "pathfinder.showInlineNotes": {
+        "ariadne.showInlineNotes": {
           "type": "boolean",
           "default": true,
           "description": "Show each step's number and note at the end of its line in the editor, with a hover for details and navigation."
         },
-        "pathfinder.showReviewCheckboxes": {
+        "ariadne.showReviewCheckboxes": {
           "type": "boolean",
           "default": true,
           "description": "Show a checkbox on each step in the Code Paths view to track which steps you have reviewed."
         },
-        "pathfinder.diffBase": {
+        "ariadne.diffBase": {
           "type": "string",
           "default": "",
           "description": "Git ref that Open Changes compares a step's file against. When empty, the merge base of HEAD with origin/main, origin/master, main or master is used, falling back to HEAD."
+        },
+        "ariadne.stepView": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "diff",
+            "editor"
+          ],
+          "enumDescriptions": [
+            "Open a diff against the base branch when the step's file has changed, and the plain editor for new files, unchanged files and context steps.",
+            "Always open a diff against the base branch.",
+            "Always open the plain editor."
+          ],
+          "default": "auto",
+          "description": "How a step opens when you click it, step through a path or play one. Toggle it from the Code Paths view toolbar."
+        },
+        "ariadne.previewTabs": {
+          "type": "string",
+          "enum": [
+            "diffs",
+            "all",
+            "none"
+          ],
+          "enumDescriptions": [
+            "Diffs open in a preview tab that the next step replaces. Files stay open.",
+            "Every step opens in a preview tab that the next step replaces.",
+            "Every step opens in a tab that stays open."
+          ],
+          "default": "diffs",
+          "description": "Which steps open in a preview tab (shown in italics), which the next step reuses instead of opening another tab. In the path map, Cmd+click (Ctrl+click on Windows and Linux) does the opposite. Editing a file or double-clicking its tab always keeps it open. Has no effect if workbench.editor.enablePreview is off."
         }
       }
     },
     "viewsWelcome": [
       {
-        "view": "pathfinder",
-        "contents": "No code paths yet.\n[$(desktop-download) Import Code Paths](command:pathfinder.importCodePaths)\n[$(add) New Code Path](command:pathfinder.createNewPath)\nOr right-click a line in the editor and choose Add to Code Path."
+        "view": "ariadne",
+        "contents": "No code paths yet.\n[$(desktop-download) Import Code Paths](command:ariadne.importCodePaths)\n[$(add) New Code Path](command:ariadne.createNewPath)\nOr right-click a line in the editor and choose Add to Code Path."
       }
     ],
     "submenus": [
       {
-        "id": "pathfinder.stepCopy",
+        "id": "ariadne.stepCopy",
         "label": "Copy"
       },
       {
-        "id": "pathfinder.pathCopy",
+        "id": "ariadne.pathCopy",
         "label": "Copy"
       }
     ]

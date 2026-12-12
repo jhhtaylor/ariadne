@@ -16,3 +16,7 @@ __azurite_db_*.json
 *.vsix
 scripts/**
 media/*.gif
+*ariadne*.json
+docs/**
+agent-skills/**
+media/logo/**

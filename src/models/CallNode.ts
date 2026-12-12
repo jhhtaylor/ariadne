@@ -45,7 +45,7 @@ export class CallNode extends vscode.TreeItem {
         );
 
         this.command = {
-            command: 'pathfinder.callHierarchy.navigateToNode',
+            command: 'ariadne.callHierarchy.navigateToNode',
             title: 'Navigate to Method',
             arguments: [this]
         };

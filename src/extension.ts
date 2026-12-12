@@ -5,7 +5,7 @@ import { CallHierarchyProvider, isInWorkspace } from './callHierarchyProvider';
 import { CallNode, CallDepth } from './models/CallNode';
 import { StepAnnotations } from './stepAnnotations';
 import { PathMapPanel, copyPathAsMermaid } from './pathMap';
-import { openStepChanges } from './stepChanges';
+import { openPathChanges, openStepChanges, opensInPreview, stepOpensAsDiff, stepView, StepView } from './stepChanges';
 import { STEP_KINDS, STEP_KIND_STYLES, StepKind, findAnchoredLine } from './pathFile';
 import { registerCopyCommands } from './copyOperations';
 
@@ -29,11 +29,11 @@ export function activate(context: vscode.ExtensionContext) {
     const updateCollapsedContext = () => {
         const allPaths = treeDataProvider.getCodePaths();
         const allCollapsed = allPaths.length > 0 && collapsedPaths.size === allPaths.length;
-        vscode.commands.executeCommand('setContext', 'pathfinder:allCollapsed', allCollapsed);
+        vscode.commands.executeCommand('setContext', 'ariadne:allCollapsed', allCollapsed);
     };
 
     // Create the tree view
-    const treeView = vscode.window.createTreeView('pathfinder', {
+    const treeView = vscode.window.createTreeView('ariadne', {
         treeDataProvider: treeDataProvider,
         showCollapseAll: false,
         dragAndDropController: treeDataProvider,
@@ -78,14 +78,22 @@ export function activate(context: vscode.ExtensionContext) {
     });
 
     // Initialize context for play controls
-    vscode.commands.executeCommand('setContext', 'pathfinder:isPlaying', false);
-    vscode.commands.executeCommand('setContext', 'pathfinder:isPaused', false);
+    vscode.commands.executeCommand('setContext', 'ariadne:isPlaying', false);
+    vscode.commands.executeCommand('setContext', 'ariadne:isPaused', false);
     updateCollapsedContext();
+
+    const updateStepViewContext = () => vscode.commands.executeCommand('setContext', 'ariadne:stepView', stepView());
+    updateStepViewContext();
+    context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(e => {
+        if (e.affectsConfiguration('ariadne.stepView')) {
+            updateStepViewContext();
+        }
+    }));
 
     // ── Call Hierarchy view ──────────────────────────────────────────────────
     callHierarchyProvider = new CallHierarchyProvider();
 
-    callHierarchyView = vscode.window.createTreeView('pathfinderCallHierarchy', {
+    callHierarchyView = vscode.window.createTreeView('ariadneCallHierarchy', {
         treeDataProvider: callHierarchyProvider,
         showCollapseAll: true
     });
@@ -93,7 +101,7 @@ export function activate(context: vscode.ExtensionContext) {
     const updateCallDepthContext = (depth: CallDepth) => {
         const label = depth === 3 ? '3 Levels' : 'All Levels';
         callHierarchyView.description = label;
-        vscode.commands.executeCommand('setContext', 'pathfinder:callDepth', depth === 100 ? 'all' : String(depth));
+        vscode.commands.executeCommand('setContext', 'ariadne:callDepth', depth === 100 ? 'all' : String(depth));
     };
     updateCallDepthContext(3);
 
@@ -123,18 +131,18 @@ export function activate(context: vscode.ExtensionContext) {
     context.subscriptions.push(
         callHierarchyView,
         callHierarchyProvider,
-        vscode.commands.registerCommand('pathfinder.callHierarchy.setDepth3', () => {
+        vscode.commands.registerCommand('ariadne.callHierarchy.setDepth3', () => {
             callHierarchyProvider.setDepth(3);
             updateCallDepthContext(3);
         }),
-        vscode.commands.registerCommand('pathfinder.callHierarchy.setDepthAll', () => {
+        vscode.commands.registerCommand('ariadne.callHierarchy.setDepthAll', () => {
             callHierarchyProvider.setDepth(100);
             updateCallDepthContext(100);
         }),
-        vscode.commands.registerCommand('pathfinder.callHierarchy.refresh', () => {
+        vscode.commands.registerCommand('ariadne.callHierarchy.refresh', () => {
             callHierarchyProvider.refresh();
         }),
-        vscode.commands.registerCommand('pathfinder.callHierarchy.navigateToNode',
+        vscode.commands.registerCommand('ariadne.callHierarchy.navigateToNode',
             async (node: CallNode) => {
                 // Suppress the active-editor change that navigation will trigger
                 // so the call hierarchy tree stays in its current expanded state.
@@ -156,23 +164,23 @@ export function activate(context: vscode.ExtensionContext) {
                 } catch { /* node may be out of tree if a manual refresh happened */ }
             }
         ),
-        vscode.commands.registerCommand('pathfinder.callHierarchy.goToDefinition',
+        vscode.commands.registerCommand('ariadne.callHierarchy.goToDefinition',
             (node: CallNode) => goToDefinitionFromNode(node)
         ),
-        vscode.commands.registerCommand('pathfinder.callHierarchy.addToCodePath',
+        vscode.commands.registerCommand('ariadne.callHierarchy.addToCodePath',
             (node: CallNode) => addCallNodeToCodePath(node)
         )
     );
     // Debug dump — diagnostic only, listed last in command palette
-    const debugChannel = vscode.window.createOutputChannel('Pathfinder Debug');
+    const debugChannel = vscode.window.createOutputChannel('Ariadne Debug');
     context.subscriptions.push(debugChannel);
     context.subscriptions.push(
-        vscode.commands.registerCommand('pathfinder.callHierarchy.debugDump', async () => {
+        vscode.commands.registerCommand('ariadne.callHierarchy.debugDump', async () => {
                 debugChannel.clear();
                 debugChannel.show(true); // show but don't steal focus
 
                 const editor = vscode.window.activeTextEditor;
-                debugChannel.appendLine('=== Pathfinder Call Hierarchy Debug Dump ===');
+                debugChannel.appendLine('=== Ariadne Call Hierarchy Debug Dump ===');
                 debugChannel.appendLine(`Depth: ${callHierarchyProvider.getDepth()}`);
                 debugChannel.appendLine('');
 
@@ -211,7 +219,7 @@ export function activate(context: vscode.ExtensionContext) {
                     return;
                 }
 
-                const excludeExternal = vscode.workspace.getConfiguration('pathfinder')
+                const excludeExternal = vscode.workspace.getConfiguration('ariadne')
                     .get<boolean>('callHierarchy.excludeExternalPackages', true);
                 debugChannel.appendLine(`excludeExternalPackages: ${excludeExternal}`);
                 debugChannel.appendLine('');
@@ -260,40 +268,48 @@ export function activate(context: vscode.ExtensionContext) {
 
     // Register commands
     context.subscriptions.push(
-        vscode.commands.registerCommand('pathfinder.createNewPath', createNewPath),
-        vscode.commands.registerCommand('pathfinder.addToCodePath', addToCodePath),
-        vscode.commands.registerCommand('pathfinder.deletePath', deletePath),
-        vscode.commands.registerCommand('pathfinder.renamePath', renamePath),
-        vscode.commands.registerCommand('pathfinder.navigateToStep', navigateToStep),
-        vscode.commands.registerCommand('pathfinder.removeStep', removeStep),
-        vscode.commands.registerCommand('pathfinder.renameStep', renameStep),
-        vscode.commands.registerCommand('pathfinder.nextStep', nextStep),
-        vscode.commands.registerCommand('pathfinder.previousStep', previousStep),
-        vscode.commands.registerCommand('pathfinder.playPath', playPath),
-        vscode.commands.registerCommand('pathfinder.pausePlayPath', pausePlayPath),
-        vscode.commands.registerCommand('pathfinder.resumePlayPath', resumePlayPath),
-        vscode.commands.registerCommand('pathfinder.stopPlayPath', stopPlayPath),
-        vscode.commands.registerCommand('pathfinder.exportCodePaths', () => exportCodePaths()),
-        vscode.commands.registerCommand('pathfinder.importCodePaths', () => importCodePaths()),
-        vscode.commands.registerCommand('pathfinder.collapseAll', () => collapseAll(treeView, updateCollapsedContext)),
-        vscode.commands.registerCommand('pathfinder.expandAll', () => expandAll(treeView, updateCollapsedContext)),
-        vscode.commands.registerCommand('pathfinder.showMoreOptions', showMoreOptions),
-        vscode.commands.registerCommand('pathfinder.importFromExplorer', (uri: vscode.Uri) => treeDataProvider.importFromUri(uri)),
-        vscode.commands.registerCommand('pathfinder.goToStep', (pathId: string, stepNumber: number) => {
+        vscode.commands.registerCommand('ariadne.createNewPath', createNewPath),
+        vscode.commands.registerCommand('ariadne.addToCodePath', addToCodePath),
+        vscode.commands.registerCommand('ariadne.deletePath', deletePath),
+        vscode.commands.registerCommand('ariadne.renamePath', renamePath),
+        vscode.commands.registerCommand('ariadne.navigateToStep', (item: PathStep) => navigateToStep(item)),
+        vscode.commands.registerCommand('ariadne.removeStep', removeStep),
+        vscode.commands.registerCommand('ariadne.renameStep', renameStep),
+        vscode.commands.registerCommand('ariadne.nextStep', nextStep),
+        vscode.commands.registerCommand('ariadne.previousStep', previousStep),
+        vscode.commands.registerCommand('ariadne.playPath', playPath),
+        vscode.commands.registerCommand('ariadne.pausePlayPath', pausePlayPath),
+        vscode.commands.registerCommand('ariadne.resumePlayPath', resumePlayPath),
+        vscode.commands.registerCommand('ariadne.stopPlayPath', stopPlayPath),
+        vscode.commands.registerCommand('ariadne.exportCodePaths', () => exportCodePaths()),
+        vscode.commands.registerCommand('ariadne.importCodePaths', () => importCodePaths()),
+        vscode.commands.registerCommand('ariadne.collapseAll', () => collapseAll(treeView, updateCollapsedContext)),
+        vscode.commands.registerCommand('ariadne.expandAll', () => expandAll(treeView, updateCollapsedContext)),
+        vscode.commands.registerCommand('ariadne.showMoreOptions', showMoreOptions),
+        vscode.commands.registerCommand('ariadne.importFromExplorer', (uri: vscode.Uri) => treeDataProvider.importFromUri(uri)),
+        vscode.commands.registerCommand('ariadne.goToStep', (pathId: string, stepNumber: number, invertPreview?: boolean) => {
             const step = treeDataProvider.getStep(pathId, stepNumber);
-            return step && navigateToStep(step);
+            return step && navigateToStep(step, invertPreview);
         }),
-        vscode.commands.registerCommand('pathfinder.toggleStepReviewed', (pathId: string, stepNumber: number) => {
+        vscode.commands.registerCommand('ariadne.toggleStepReviewed', (pathId: string, stepNumber: number) => {
             const step = treeDataProvider.getStep(pathId, stepNumber);
             if (step) {
                 treeDataProvider.setStepReviewed(step, !step.reviewed);
             }
         }),
-        vscode.commands.registerCommand('pathfinder.openStepChanges', (target: PathStep | string, stepNumber?: number) => {
+        vscode.commands.registerCommand('ariadne.openStepChanges', (target: PathStep | string, stepNumber?: number) => {
             const step = target instanceof PathStep ? target : treeDataProvider.getStep(target, stepNumber!);
             return step && openStepChanges(step);
         }),
-        vscode.commands.registerCommand('pathfinder.showPathMap', (target?: CodePath | string) => {
+        vscode.commands.registerCommand('ariadne.openPathChanges', (item?: CodePath) => {
+            const codePath = item ?? treeDataProvider.getCodePath(treeDataProvider.getCurrentStep()?.pathId ?? '')
+                ?? treeDataProvider.getCodePaths()[0];
+            return codePath && openPathChanges(codePath);
+        }),
+        ...(['auto', 'diff', 'editor'] as StepView[]).map((current, i, all) =>
+            vscode.commands.registerCommand(`ariadne.stepView.${current}`, () =>
+                vscode.workspace.getConfiguration('ariadne').update('stepView', all[(i + 1) % all.length], vscode.ConfigurationTarget.Global))),
+        vscode.commands.registerCommand('ariadne.showPathMap', (target?: CodePath | string) => {
             const pathId = target instanceof CodePath ? target.id
                 : target ?? treeDataProvider.getCurrentStep()?.pathId ?? treeDataProvider.getCodePaths()[0]?.id;
             if (!pathId) {
@@ -302,13 +318,13 @@ export function activate(context: vscode.ExtensionContext) {
             }
             PathMapPanel.show(treeDataProvider, pathId);
         }),
-        vscode.commands.registerCommand('pathfinder.copyAsMermaid', (item?: CodePath) => {
+        vscode.commands.registerCommand('ariadne.copyAsMermaid', (item?: CodePath) => {
             const codePath = item ?? treeDataProvider.getCodePath(treeDataProvider.getCurrentStep()?.pathId ?? '')
                 ?? treeDataProvider.getCodePaths()[0];
             return codePath && copyPathAsMermaid(codePath);
         }),
-        vscode.commands.registerCommand('pathfinder.editPathSummary', editPathSummary),
-        vscode.commands.registerCommand('pathfinder.setStepKind', setStepKind),
+        vscode.commands.registerCommand('ariadne.editPathSummary', editPathSummary),
+        vscode.commands.registerCommand('ariadne.setStepKind', setStepKind),
         new StepAnnotations(treeDataProvider),
         treeView
     );
@@ -316,7 +332,7 @@ export function activate(context: vscode.ExtensionContext) {
     registerCopyCommands(context);
 
     const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
-    statusBar.command = 'pathfinder.nextStep';
+    statusBar.command = 'ariadne.nextStep';
     const updateStatusBar = () => {
         const step = treeDataProvider.getCurrentStep();
         const codePath = step && treeDataProvider.getPathForStep(step);
@@ -326,7 +342,7 @@ export function activate(context: vscode.ExtensionContext) {
         }
         const reviewed = codePath.steps.filter(s => s.reviewed).length;
         statusBar.text = `$(location) ${codePath.label} · ${step.stepNumber}/${codePath.steps.length}`;
-        statusBar.tooltip = `Pathfinder: step ${step.stepNumber} of ${codePath.steps.length}`
+        statusBar.tooltip = `Ariadne: step ${step.stepNumber} of ${codePath.steps.length}`
             + (reviewed ? `, ${reviewed} reviewed` : '') + '. Click for the next step.';
         statusBar.show();
     };
@@ -389,7 +405,7 @@ function getDefaultPathName(): string {
 }
 
 async function createNewPath() {
-    const promptForName = vscode.workspace.getConfiguration('pathfinder').get<boolean>('promptForName', false);
+    const promptForName = vscode.workspace.getConfiguration('ariadne').get<boolean>('promptForName', false);
 
     let finalName: string;
 
@@ -440,7 +456,7 @@ async function addToCodePath() {
         });
 
         if (createNew) {
-            const promptForName = vscode.workspace.getConfiguration('pathfinder').get<boolean>('promptForName', false);
+            const promptForName = vscode.workspace.getConfiguration('ariadne').get<boolean>('promptForName', false);
             let finalName: string;
 
             if (promptForName) {
@@ -491,7 +507,7 @@ async function addToCodePath() {
 
     if (selected) {
         if (selected.pathId === '__new__') {
-            const promptForName = vscode.workspace.getConfiguration('pathfinder').get<boolean>('promptForName', false);
+            const promptForName = vscode.workspace.getConfiguration('ariadne').get<boolean>('promptForName', false);
             let finalName: string;
 
             if (promptForName) {
@@ -554,7 +570,9 @@ function stepColumn(uri: vscode.Uri): vscode.ViewColumn | undefined {
         return visible.viewColumn;
     }
     const groups = vscode.window.tabGroups.all.filter(g => g.viewColumn !== mapColumn);
-    const withTab = groups.find(g => g.tabs.some(t => t.input instanceof vscode.TabInputText && t.input.uri.toString() === uri.toString()));
+    const withTab = groups.find(g => g.tabs.some(t =>
+        (t.input instanceof vscode.TabInputText && t.input.uri.toString() === uri.toString())
+        || (t.input instanceof vscode.TabInputTextDiff && t.input.modified.toString() === uri.toString())));
     if (withTab) {
         return withTab.viewColumn;
     }
@@ -565,7 +583,7 @@ function stepColumn(uri: vscode.Uri): vscode.ViewColumn | undefined {
     return (left ?? groups[0])?.viewColumn ?? vscode.ViewColumn.Beside;
 }
 
-async function navigateToStep(item: PathStep) {
+async function navigateToStep(item: PathStep, invertPreview = false) {
     if (!item.resourceUri || item.lineNumber === undefined) {
         return;
     }
@@ -584,7 +602,10 @@ async function navigateToStep(item: PathStep) {
     treeDataProvider.moveStepLine(item, anchored);
     treeDataProvider.setCurrentStep(item);
 
-    const editor = await vscode.window.showTextDocument(document, { viewColumn: stepColumn(document.uri) });
+    const viewColumn = stepColumn(document.uri);
+    const editor = (await stepOpensAsDiff(item)
+        && await openStepChanges(item, { viewColumn, warn: false, preview: opensInPreview(true, invertPreview) }))
+        || await vscode.window.showTextDocument(document, { viewColumn, preview: opensInPreview(false, invertPreview) });
 
     const line = Math.min(item.lineNumber! - 1, document.lineCount - 1);
     const column = item.columnNumber || 0;
@@ -718,10 +739,10 @@ async function playPath(item: CodePath) {
     isPlaying = true;
     isPaused = false;
     shouldStopPlaying = false;
-    vscode.commands.executeCommand('setContext', 'pathfinder:isPlaying', true);
-    vscode.commands.executeCommand('setContext', 'pathfinder:isPaused', false);
+    vscode.commands.executeCommand('setContext', 'ariadne:isPlaying', true);
+    vscode.commands.executeCommand('setContext', 'ariadne:isPaused', false);
 
-    const delaySeconds = vscode.workspace.getConfiguration('pathfinder').get<number>('playDelaySeconds', 1.5);
+    const delaySeconds = vscode.workspace.getConfiguration('ariadne').get<number>('playDelaySeconds', 1.5);
     const delayMs = delaySeconds * 1000;
 
     try {
@@ -766,8 +787,8 @@ async function playPath(item: CodePath) {
         isPaused = false;
         shouldStopPlaying = false;
         pauseResolve = null;
-        vscode.commands.executeCommand('setContext', 'pathfinder:isPlaying', false);
-        vscode.commands.executeCommand('setContext', 'pathfinder:isPaused', false);
+        vscode.commands.executeCommand('setContext', 'ariadne:isPlaying', false);
+        vscode.commands.executeCommand('setContext', 'ariadne:isPaused', false);
     }
 }
 
@@ -776,7 +797,7 @@ function pausePlayPath() {
         return;
     }
     isPaused = true;
-    vscode.commands.executeCommand('setContext', 'pathfinder:isPaused', true);
+    vscode.commands.executeCommand('setContext', 'ariadne:isPaused', true);
     vscode.window.showInformationMessage('Playback paused');
 }
 
@@ -785,7 +806,7 @@ function resumePlayPath() {
         return;
     }
     isPaused = false;
-    vscode.commands.executeCommand('setContext', 'pathfinder:isPaused', false);
+    vscode.commands.executeCommand('setContext', 'ariadne:isPaused', false);
     if (pauseResolve) {
         pauseResolve();
     }
@@ -873,7 +894,7 @@ async function showMoreOptions() {
             break;
         case 'Feedback':
             await vscode.env.openExternal(
-                vscode.Uri.parse('https://github.com/jhhtaylor/pathfinder/issues')
+                vscode.Uri.parse('https://github.com/jhhtaylor/ariadne/issues')
             );
             break;
         case 'Support':
@@ -1003,7 +1024,7 @@ function debugExtractMethods(symbols: vscode.DocumentSymbol[]): vscode.DocumentS
 }
 
 async function resolveCodePathName(): Promise<string | undefined> {
-    const promptForName = vscode.workspace.getConfiguration('pathfinder').get<boolean>('promptForName', false);
+    const promptForName = vscode.workspace.getConfiguration('ariadne').get<boolean>('promptForName', false);
     if (!promptForName) {
         return getDefaultPathName();
     }

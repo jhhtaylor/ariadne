@@ -160,7 +160,7 @@ export class CallHierarchyProvider implements vscode.TreeDataProvider<CallNode>,
 
         // Pre-fetch whether each root has any workspace children so we don't show
         // an expand arrow on methods that only call external code.
-        const excludeExternal = vscode.workspace.getConfiguration('pathfinder')
+        const excludeExternal = vscode.workspace.getConfiguration('ariadne')
             .get<boolean>('callHierarchy.excludeExternalPackages', true);
         await Promise.all(nodes.map(async node => {
             if (node.collapsibleState !== vscode.TreeItemCollapsibleState.None) {
@@ -202,7 +202,7 @@ export class CallHierarchyProvider implements vscode.TreeDataProvider<CallNode>,
             return [];
         }
 
-        const excludeExternal = vscode.workspace.getConfiguration('pathfinder')
+        const excludeExternal = vscode.workspace.getConfiguration('ariadne')
             .get<boolean>('callHierarchy.excludeExternalPackages', true);
 
         // Build the set of ancestor method identifiers to detect recursive cycles
