@@ -269,6 +269,19 @@ export class PathfinderDataProvider implements vscode.TreeDataProvider<CodePath 
         }
     }
 
+    // Saved paths handed over by the last release of the old jhhtaylor.pathfinder-code-paths extension,
+    // whose workspace state this extension cannot read. Paths already here (same id) are left alone.
+    adoptSavedPaths(saved: PathData[], oneBased: boolean): number {
+        const ids = new Set(this.codePaths.map(p => p.id));
+        const fresh = saved
+            .filter(data => !ids.has(data.id ?? ''))
+            .map(data => this.restorePath({ ...data, steps: data.steps ?? [] }, oneBased ? 0 : 1));
+        this.codePaths.push(...fresh);
+        this.saveCodePaths();
+        this.refresh();
+        return fresh.length;
+    }
+
     getPathForStep(step: PathStep): CodePath | undefined {
         return this.codePaths.find(path => path.id === step.pathId);
     }

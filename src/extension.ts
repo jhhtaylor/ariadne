@@ -301,6 +301,8 @@ export function activate(context: vscode.ExtensionContext) {
             const step = target instanceof PathStep ? target : treeDataProvider.getStep(target, stepNumber!);
             return step && openStepChanges(step);
         }),
+        vscode.commands.registerCommand('ariadne.adoptSavedPaths', (saved: unknown, oneBased: unknown) =>
+            treeDataProvider.adoptSavedPaths(Array.isArray(saved) ? saved : [], oneBased === true)),
         vscode.commands.registerCommand('ariadne.openPathChanges', (item?: CodePath) => {
             const codePath = item ?? treeDataProvider.getCodePath(treeDataProvider.getCurrentStep()?.pathId ?? '')
                 ?? treeDataProvider.getCodePaths()[0];
@@ -889,7 +891,7 @@ async function showMoreOptions() {
         case 'Settings':
             await vscode.commands.executeCommand(
                 'workbench.action.openSettings',
-                '@ext:jhhtaylor.pathfinder-code-paths'
+                '@ext:jhhtaylor.ariadne'
             );
             break;
         case 'Feedback':

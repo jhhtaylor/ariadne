@@ -38,13 +38,27 @@ suite('Extension smoke test', function () {
             ]
         }));
 
-        const ext = vscode.extensions.getExtension('jhhtaylor.pathfinder-code-paths');
-        await ext?.activate();
+        const ext = vscode.extensions.getExtension('jhhtaylor.ariadne');
+        assert.ok(ext, 'extension not found under its id');
+        await ext.activate();
     });
 
     suiteTeardown(async () => {
         await vscode.commands.executeCommand('workbench.action.closeAllEditors');
         fs.rmSync(dir, { recursive: true, force: true });
+    });
+
+    test('adopts paths handed over by the old Pathfinder extension, once', async () => {
+        const saved = [{
+            label: 'From Pathfinder', id: 'handover', creationTime: new Date().toISOString(),
+            steps: [{ filePath: path.join(dir, 'src', 'main.ts'), lineNumber: 4, codeSnippet: 'return helper(2);' }]
+        }];
+        assert.strictEqual(await vscode.commands.executeCommand('ariadne.adoptSavedPaths', saved, true), 1);
+        assert.strictEqual(await vscode.commands.executeCommand('ariadne.adoptSavedPaths', saved, true), 0);
+        await vscode.commands.executeCommand('ariadne.goToStep', 'handover', 1);
+        const editor = vscode.window.activeTextEditor!;
+        assert.strictEqual(path.basename(editor.document.uri.fsPath), 'main.ts');
+        assert.strictEqual(editor.selection.active.line + 1, 4);
     });
 
     test('imports, re-anchors, navigates and copies', async () => {

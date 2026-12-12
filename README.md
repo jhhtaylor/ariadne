@@ -163,7 +163,7 @@ Export is under the `...` menu. Each step is saved relative to its Git repositor
 The Agents window only runs a short list of extensions by default. To turn Ariadne on there, add this to your user settings and reopen the window:
 
 ```json
-"extensions.supportAgentsWindow": { "jhhtaylor.pathfinder-code-paths": true }
+"extensions.supportAgentsWindow": { "jhhtaylor.ariadne": true }
 ```
 
 ## Commands
@@ -194,7 +194,7 @@ Code paths are saved per workspace.
 
 ### Coming from Pathfinder
 
-Your saved code paths carry over, and `*.pathfinder.json` files still import. Settings moved from `pathfinder.*` to `ariadne.*`, so copy any you changed across to the new names.
+Ariadne was published as Pathfinder (`jhhtaylor.pathfinder-code-paths`) until 0.4.0. Pathfinder's last update offers to install Ariadne and brings each workspace's saved code paths across the next time you open it. `*.pathfinder.json` files still import. Settings moved from `pathfinder.*` to `ariadne.*`, so copy any you changed across to the new names.
 
 ## Call Hierarchy Language Compatibility
 

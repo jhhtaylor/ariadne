@@ -2,6 +2,12 @@
 
 All notable changes to the Ariadne extension (called Pathfinder before 0.4.0) will be documented in this file.
 
+## [0.4.1] - 2026-12-12
+
+### Changed
+
+- Ariadne is now its own extension, `jhhtaylor.ariadne`, so its Marketplace and Open VSX pages carry the new name. The old `jhhtaylor.pathfinder-code-paths` gets one last update that installs Ariadne and hands each workspace's saved code paths across.
+
 ## [0.4.0] - 2026-12-12
 
 ### Changed

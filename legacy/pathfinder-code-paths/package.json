@@ -1,0 +1,30 @@
+{
+  "name": "pathfinder-code-paths",
+  "displayName": "Pathfinder (now Ariadne)",
+  "description": "Pathfinder is now Ariadne, a new extension: jhhtaylor.ariadne. This last release installs it for you and brings your saved code paths across.",
+  "publisher": "jhhtaylor",
+  "author": {
+    "name": "Jon Taylor"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jhhtaylor/ariadne"
+  },
+  "icon": "media/ariadne.png",
+  "galleryBanner": {
+    "color": "#FF914D",
+    "theme": "dark"
+  },
+  "version": "0.4.1",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.99.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js"
+}

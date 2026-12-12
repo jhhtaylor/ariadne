@@ -1,5 +1,5 @@
 {
-  "name": "pathfinder-code-paths",
+  "name": "ariadne",
   "displayName": "Ariadne: Review AI Agent Code Changes",
   "publisher": "jhhtaylor",
   "author": {
@@ -19,7 +19,7 @@
     "color": "#FF914D",
     "theme": "dark"
   },
-  "version": "0.4.0",
+  "version": "0.4.1",
   "engines": {
     "vscode": "^1.99.0"
   },
@@ -328,6 +328,11 @@
         "category": "Ariadne",
         "title": "Step View: Editor (Click for Auto)",
         "icon": "$(file-code)"
+      },
+      {
+        "command": "ariadne.adoptSavedPaths",
+        "category": "Ariadne",
+        "title": "Adopt Paths From Pathfinder"
       }
     ],
     "viewsContainers": {
@@ -692,6 +697,10 @@
         },
         {
           "command": "ariadne.stepView.editor",
+          "when": "false"
+        },
+        {
+          "command": "ariadne.adoptSavedPaths",
           "when": "false"
         }
       ],
